@@ -34,7 +34,6 @@ import os
 
 # The OpenCL device must be chosen before pybnesian is imported, and the BLAS threads fixed before numpy is imported
 from ...utils.opencl_device import (
-    assign_worker_device,
     available_gpus,
     opencl_device_name,
     select_most_available_gpu,
@@ -42,6 +41,8 @@ from ...utils.opencl_device import (
 )
 
 select_most_available_gpu()
+# A worker that crashes in native code (e.g., a segfault in pybnesian) prints its Python traceback to the log,
+os.environ.setdefault("PYTHONFAULTHANDLER", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
@@ -50,12 +51,13 @@ import argparse
 import itertools
 import json
 import multiprocessing
+import multiprocessing.connection
 import pickle
 import re
 import time
 import traceback
 import warnings
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -2540,7 +2542,13 @@ def prepare_unit_if_unstarted(unit: UnitSpec, unit_path: Path) -> int:
     return prepare_unit(unit, unit_path)
 
 
+def _crash_for_test(unit: UnitSpec, unit_path: Path) -> int:
+    """Ends the process abruptly, as a native crash would (NOTE: only used by the tests of ``_execute_stage``)."""
+    os._exit(3)
+
+
 STAGE_FUNCTIONS = {
+    "_crash_for_test": _crash_for_test,
     "references": prepare_unit,
     "references_unstarted": prepare_unit_if_unstarted,
     "runs": run_unit,
@@ -2631,24 +2639,82 @@ def _execute_stage(
             f"{n_workers} workers share {len(gpus)} GPUs: the runtimes of the workers on the same GPU are not independent.",
             RuntimeWarning,
         )
-    # spawn: pybnesian/OpenCL contexts must not be inherited through fork
+    # Each job runs in its own spawned process (pybnesian/OpenCL contexts must not be inherited through fork), so a job
+    # that crashes in native code only fails itself; a process pool would break, and lose or hang the other jobs,
     context = multiprocessing.get_context("spawn")
-    slots = context.Queue()
-    for slot in worker_slots(n_workers, gpus, cores):
-        slots.put(slot)
-    with ProcessPoolExecutor(
-        max_workers=n_workers,
-        mp_context=context,
-        initializer=assign_worker_device,
-        initargs=(slots,),
-    ) as executor:
-        futures = [
-            executor.submit(_run_stage_safely, stage, unit, unit_path, shard)
-            for unit, unit_path, shard in jobs
-        ]
-        for index, future in enumerate(as_completed(futures)):
-            _report(index, *future.result())
+    slots = worker_slots(n_workers, gpus, cores)
+    free_slots = list(range(n_workers))
+    pending = list(jobs)
+    running = {}
+    index = 0
+    while pending or running:
+        while pending and free_slots:
+            slot = free_slots.pop(0)
+            unit, unit_path, shard = pending.pop(0)
+            receiver, sender = context.Pipe(duplex=False)
+            process = context.Process(
+                target=_job_process,
+                args=(sender, stage, unit, unit_path, shard, *slots[slot]),
+            )
+            process.start()
+            sender.close()
+            running[process.sentinel] = (process, receiver, slot, unit, shard)
+        for sentinel in multiprocessing.connection.wait(list(running)):
+            process, receiver, slot, unit, shard = running.pop(sentinel)
+            try:
+                result = receiver.recv()
+            except EOFError:
+                # The process ended without sending its result, i.e., it crashed,
+                result = None
+            process.join()
+            receiver.close()
+            free_slots.append(slot)
+            if result is None:
+                label = (
+                    unit.unit_id
+                    if shard is None
+                    else f"{unit.unit_id} [{shard[0] + 1}/{shard[1]}]"
+                )
+                result = (
+                    label,
+                    0,
+                    f"The process crashed (exit code {process.exitcode}); see the faulthandler traceback in the log.",
+                )
+            _report(index, *result)
+            index += 1
     return failures
+
+
+def _job_process(
+    sender: multiprocessing.connection.Connection,
+    stage: str,
+    unit: UnitSpec,
+    unit_path: Path,
+    shard: tuple[int, int] | None,
+    gpu: str | None,
+    core: int | None,
+) -> None:
+    """Runs one job of ``_execute_stage`` in a spawned process: exposes only its GPU to OpenCL, pins it to its core and
+    sends the result of ``_run_stage_safely`` back.
+
+    The GPU can still be chosen here, after pybnesian was imported by the spawned process, because pybnesian creates
+    its OpenCL context lazily, at the first CKDE computation.
+
+    Args:
+        sender: End of the pipe to the parent process.
+        stage: A key of ``STAGE_FUNCTIONS``.
+        unit: The unit.
+        unit_path: Its folder.
+        shard: Shard of the tasks, or None.
+        gpu: The GPU of the job, or None.
+        core: The CPU core of the job, or None.
+    """
+    if gpu is not None:
+        os.environ["CUDA_VISIBLE_DEVICES"] = gpu
+    if core is not None and hasattr(os, "sched_setaffinity"):
+        os.sched_setaffinity(0, {core})
+    sender.send(_run_stage_safely(stage, unit, unit_path, shard))
+    sender.close()
 
 
 def run_experiment(experiment: str, args: argparse.Namespace) -> Path:

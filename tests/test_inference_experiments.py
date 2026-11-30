@@ -752,3 +752,15 @@ def test_prepare_unit_if_unstarted(tmp_path: Path) -> None:
     assert not (tmp_path / "started" / "references_done").exists()
     assert prepare_unit_if_unstarted(_small_unit("free"), tmp_path / "free") > 0
     assert (tmp_path / "free" / "references_done").exists()
+
+
+def test_execute_stage_isolates_crashes(tmp_path: Path) -> None:
+    """Test that a job that crashes only fails itself, and that the other jobs of a parallel stage still finish."""
+    from src.experiments.inference.run import _execute_stage
+
+    units = [_small_unit("first"), _small_unit("second")]
+    failures = _execute_stage("_crash_for_test", units[:1], tmp_path, 2, [])
+    assert len(failures) == 1 and "crashed (exit code 3)" in failures[0][1]
+    assert _execute_stage("references", units, tmp_path, 2, []) == []
+    for unit in units:
+        assert (tmp_path / "units" / unit.unit_id / "references_done").exists()
