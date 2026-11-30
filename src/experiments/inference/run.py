@@ -1936,7 +1936,8 @@ def load_dataset(
 
     Of each pair of exactly collinear features (absolute correlation above ``1 - COLLINEAR_TOLERANCE`` in the training
     partition, e.g., ``monetary`` = 250 ``frequency`` in blood_transfusion), the later one is dropped: a CPD of one given
-    the other has zero variance, which pybnesian cannot sample (it crashes the process).
+    the other has zero variance, which pybnesian cannot sample (it crashes the process). For the same reason, features
+    that are constant within a class of the training partition (e.g., ``chg`` and ``lip`` in ecoli) are dropped.
 
     Args:
         dataset_name: Name of the public dataset.
@@ -1961,9 +1962,17 @@ def load_dataset(
         for j in range(i + 1, len(features))
         if correlation[i, j] > 1 - COLLINEAR_TOLERANCE
     }
-    if collinear:
-        train = train.drop(columns=sorted(collinear))
-        test = test.drop(columns=sorted(collinear))
+    # A feature constant within a class has a zero-variance CPD given the class,
+    class_std = train.groupby(TRUE_CLASS_LABEL)[features].std().fillna(0.0)
+    constant = {
+        feature
+        for feature in features
+        if (class_std[feature] <= COLLINEAR_TOLERANCE).any()
+    }
+    dropped = sorted(collinear | constant)
+    if dropped:
+        train = train.drop(columns=dropped)
+        test = test.drop(columns=dropped)
     return train, test
 
 

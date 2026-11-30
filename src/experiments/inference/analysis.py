@@ -81,6 +81,10 @@ REGIME_BASE_LEVELS = {
 }
 # Errors below this tolerance are exact up to the precision of the reference (the grid integration error is ~1e-7)
 EXACT_TOLERANCE = 1e-5
+# RMSE above which a task counts as failed in the E4 tables
+LARGE_RMSE = 0.05
+# R-hat threshold of converged chains
+MAX_RHAT = 1.01
 
 
 # region Error aggregation
@@ -268,6 +272,9 @@ def paired_comparison(baseline: np.ndarray, proposed: np.ndarray) -> dict:
     )
     valid = np.isfinite(baseline) & np.isfinite(proposed) & (baseline > 0)
     baseline, proposed = baseline[valid], proposed[valid]
+    reduction = (baseline - proposed) / baseline
+    # NOTE: Differences below EXACT_TOLERANCE are floating point noise (e.g., both methods exact), so they are ties,
+    proposed = np.where(np.abs(reduction) <= EXACT_TOLERANCE, baseline, proposed)
     reduction = (baseline - proposed) / baseline
     p_value = np.nan
     if len(reduction) >= 5 and np.any(baseline != proposed):
@@ -457,7 +464,11 @@ def load_results(experiment_path: Path) -> pd.DataFrame:
         raise FileNotFoundError(
             f"No results in {results_file}; run src.experiments.inference.run first."
         )
-    return add_error_columns(pd.read_csv(results_file))
+    # NOTE: The levels are read as strings, otherwise pandas parses some chunks of the column as numbers and splits a
+    # level in two ("3" and "3.0"),
+    return add_error_columns(
+        pd.read_csv(results_file, dtype={"level": str}, low_memory=False)
+    )
 
 
 # endregion Output helpers
@@ -806,11 +817,12 @@ def analyze_e3(results: pd.DataFrame, output: Path) -> None:
     table = pd.DataFrame(rows)
     if not len(table):
         return
+    # The Holm correction is applied over the levels of each factor and pair (one family per research question)
     for column in ["equal_N_p_value", "equal_time_p_value"]:
         if column in table:
-            table[column.replace("p_value", "p_holm")] = holm_correction(
-                table[column].to_numpy()
-            )
+            table[column.replace("p_value", "p_holm")] = table.groupby(
+                ["factor", "pair"]
+            )[column].transform(lambda p: holm_correction(p.to_numpy()))
     save_table(
         table,
         output / "tables" / "E3_regimes",
@@ -878,6 +890,26 @@ def analyze_e4(results: pd.DataFrame, output: Path) -> None:
         ]
         columns = [c for c in columns if c in group and group[c].notna().any()]
         table = group.groupby(["method", "n_samples"])[columns].median().reset_index()
+        # NOTE: The median hides the tasks where a sampler fails (e.g., Gibbs chains stuck in the wrong class without
+        # block moves), so the mean RMSE and the number of tasks with a large RMSE are reported too,
+        by_task = group.groupby(["method", "n_samples"])["rmse"]
+        table["rmse_mean"] = by_task.mean().to_numpy()
+        table["n_tasks_large_rmse"] = by_task.apply(
+            lambda rmse: int((rmse > LARGE_RMSE).sum())
+        ).to_numpy()
+        table["n_tasks"] = by_task.size().to_numpy()
+        # Fraction of the Gibbs runs whose chains did not converge on the query (R-hat >= 1.01 or infinite, e.g., chains
+        # stuck in different modes); the medians above ignore infinite R-hats,
+        runs = results[(results["ablation"] == ablation) & results["rhat"].notna()]
+        if len(runs):
+            unconverged = (
+                runs.assign(unconverged=~(runs["rhat"] < MAX_RHAT))
+                .groupby(["method", "n_samples"])["unconverged"]
+                .mean()
+            )
+            table["frac_unconverged"] = pd.MultiIndex.from_frame(
+                table[["method", "n_samples"]]
+            ).map(unconverged.to_dict().get)
         if ablation == "decomposition":
             reference = table[table["method"] == "LW"].set_index("n_samples")["rmse"]
             table["rmse_relative_to_LW"] = table["rmse"] / table["n_samples"].map(
