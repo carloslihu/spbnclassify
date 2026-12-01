@@ -57,11 +57,12 @@ import re
 import time
 import traceback
 import warnings
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-from typing import overload
+from typing import Any, overload
 
 import numpy as np
 import pandas as pd
@@ -516,7 +517,14 @@ def generate_tasks(
 
 
 def _draw_task(
-    bn, query_type, spec, rng, prior, pools, sampled, rb_nodes
+    bn: SemiParametricBayesianNetwork,
+    query_type: str,
+    spec: EvidenceSpec,
+    rng: np.random.Generator,
+    prior: pd.DataFrame,
+    pools: dict[str, list[str]],
+    sampled: set[str],
+    rb_nodes: list[str],
 ) -> Task | None:
     """Draws a single task of the given query type and evidence spec, or returns None if the combination is infeasible."""
     if not pools[query_type]:
@@ -986,7 +994,7 @@ def grid_reference(
         )
     n_points = GRID_POINTS.get(len(continuous), 1)
 
-    def _evaluate(axes: dict[str, np.ndarray]):
+    def _evaluate(axes: dict[str, np.ndarray]) -> tuple[list[tuple], np.ndarray]:
         """Unnormalized posterior on the grid: marginal of the query and of every continuous axis"""
         mesh = (
             np.meshgrid(*(axes[n] for n in continuous), indexing="ij")
@@ -1029,7 +1037,7 @@ def grid_reference(
             (len(configurations), *[len(axes[n]) for n in continuous])
         )
 
-    def _prior_axis(node):
+    def _prior_axis(node: str) -> np.ndarray:
         values = prior[node].to_numpy(dtype=float)
         lo, hi = np.quantile(values, [0.0005, 0.9995])
         width = hi - lo
@@ -1282,7 +1290,7 @@ def estimate_posterior(
 
 # region Inference runs
 @contextmanager
-def count_kernel_evaluations():
+def count_kernel_evaluations() -> Iterator[list[int]]:
     """Counts the kernel evaluations of the CKDE-CPDs computed with the cached mixtures (``_conditional_mixture``, used by the Gibbs samplers):
     the number of rows times the number of kernels of every call.
     Yields a one-element list.
@@ -1290,7 +1298,9 @@ def count_kernel_evaluations():
     original = SemiParametricBayesianNetwork.__dict__["_conditional_mixture"]
     counter = [0]
 
-    def _counted(kernel, state):
+    def _counted(
+        kernel: dict, state: pd.DataFrame
+    ) -> tuple[np.ndarray, np.ndarray, float]:
         if kernel["type"] == "ckde":
             counter[0] += len(state) * len(kernel["offset"])
         return original.__func__(kernel, state)
@@ -1559,7 +1569,7 @@ class UnitSpec:
     extra: dict = field(default_factory=dict)
 
 
-def _json_default(value):
+def _json_default(value: object) -> int | float | list | str:
     if isinstance(value, (np.integer,)):
         return int(value)
     if isinstance(value, (np.floating,)):
@@ -1578,7 +1588,9 @@ def build_network(unit: UnitSpec) -> tuple[SemiParametricBayesianNetwork, dict]:
     raise ValueError(f"Unknown unit kind {unit.kind!r}.")
 
 
-def compute_reference(bn, task: Task, unit: UnitSpec, prior: pd.DataFrame) -> Reference:
+def compute_reference(
+    bn: SemiParametricBayesianNetwork, task: Task, unit: UnitSpec, prior: pd.DataFrame
+) -> Reference:
     try:
         match unit.reference:
             case "exact":
@@ -1626,12 +1638,12 @@ def _read_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def _save_network(bn, path: Path) -> None:
+def _save_network(bn: object, path: Path) -> None:
     with open(path, "wb") as f:
         pickle.dump(bn, f, pickle.HIGHEST_PROTOCOL)
 
 
-def _load_network(path: Path):
+def _load_network(path: Path) -> Any:
     with open(path, "rb") as f:
         return pickle.load(f)
 
@@ -2224,7 +2236,7 @@ EVIDENCE_FACTORS = {
 }
 
 
-def _network_factor_config(factor: str, level) -> dict:
+def _network_factor_config(factor: str, level: int | float) -> dict:
     """Configuration of a synthetic network with one factor varied from the base configuration (see ``NETWORK_FACTORS``)"""
     config = asdict(SyntheticConfig())
     if factor == "n_discrete_parents_R" and level == 0:
