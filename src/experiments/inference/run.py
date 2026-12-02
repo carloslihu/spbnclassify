@@ -134,6 +134,9 @@ REFERENCE_BATCH_SIZE = 100_000
 # Grid points per dimension of the grid reference, by number of unobserved continuous variables
 GRID_POINTS = {1: 4001, 2: 401, 3: 101}
 MIN_REFERENCE_ESS = 1000
+# The class runs of the stratified reference stop extending past their minimum samples while their ESS is below
+# this, since degenerate weights (ESS near 1) do not recover within the maximum samples,
+MIN_EXTENSION_ESS = 10
 # Samples of the reference LW whose weight is below exp(-40) times the maximum are not stored (negligible contribution)
 REFERENCE_PRUNE_LOG_WEIGHT = 40.0
 # A discrete task whose reference gives more than this probability to one category is near-certain (reported apart)
@@ -1110,7 +1113,7 @@ def lw_log_evidence(
     ``log_evidence``.
 
     After ``n_samples``, sampling continues in batches while the effective sample size is below ``MIN_REFERENCE_ESS``, up
-    to ``max_samples``, as in ``lw_reference``.
+    to ``max_samples``, as in ``lw_reference``, unless it is below ``MIN_EXTENSION_ESS`` (degenerate weights).
 
     Args:
         bn: The network.
@@ -1135,7 +1138,11 @@ def lw_log_evidence(
         )
 
     while drawn < max_samples:
-        if drawn >= n_samples and _ess() >= MIN_REFERENCE_ESS:
+        # Past n_samples, an ESS below MIN_EXTENSION_ESS is degenerate and would not reach MIN_REFERENCE_ESS within
+        # max_samples, so the extension stops early (the reference then fails its check),
+        if drawn >= n_samples and (
+            _ess() >= MIN_REFERENCE_ESS or _ess() < MIN_EXTENSION_ESS
+        ):
             break
         target = n_samples if drawn < n_samples else max_samples
         batch = min(REFERENCE_BATCH_SIZE, target - drawn)
