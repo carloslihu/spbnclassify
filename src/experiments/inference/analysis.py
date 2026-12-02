@@ -32,7 +32,7 @@ Figures (``figures/<name>.png`` and ``.pdf``):
     - ``E7_missing_rate``: metrics versus the missing rate; ``E7_<metric>_cd_diagram.png``: critical difference diagram.
 
 Usage (from the library root):
-    python -m src.experiments.inference.analysis E2 [--quick] [--epsilon 0.1]
+    python -m src.experiments.inference.analysis E2 [--quick] [--epsilon 0.02]
 """
 
 # region Imports
@@ -163,12 +163,13 @@ def _loglog_interpolate(x: np.ndarray, y: np.ndarray, x_new: np.ndarray) -> np.n
 
 def time_to_epsilon(curve: pd.DataFrame, epsilon: float) -> float:
     """Time t_epsilon at which the RMSE(t) curve of a task and method (rows over the sample sizes) first reaches epsilon,
-    interpolated in log-log scale. It is 0 if the cheapest run already reaches it and infinity if no run reaches it.
+    interpolated in log-log scale. If the cheapest run already reaches it, it is the time of that run (an upper bound),
+    and it is infinity if no run reaches it.
     """
     curve = curve.sort_values("runtime")
     times, errors = curve["runtime"].to_numpy(), curve["rmse"].to_numpy()
     if errors[0] <= epsilon:
-        return 0.0
+        return float(times[0])
     for i in range(1, len(errors)):
         if errors[i] <= epsilon:
             if errors[i - 1] <= 0 or errors[i] <= 0:
@@ -343,13 +344,20 @@ def pair_tests(
         tests = tests[tests["n_units"] > 0].reset_index(drop=True)
     if len(tests):
         # Primary endpoint: equal time at the largest budget covered by both methods, one test per pair and query type;
-        # the other numbers of samples and budgets are secondary. Holm corrects each family of tests separately.
+        # the other numbers of samples and budgets are secondary. Holm corrects the primary tests together, and the
+        # secondary tests of each pair, query type and comparison (equal N or equal time) as a separate family, since
+        # with 10 units one family of all of them could never reject,
         primary = (tests["comparison"] == "equal time") & tests["level"].astype(
             str
         ).str.startswith(f"budget {N_BUDGETS}/")
         tests.insert(2, "endpoint", np.where(primary, "primary", "secondary"))
         tests["p_holm"] = np.nan
-        for endpoint, index in tests.groupby("endpoint").groups.items():
+        families = np.where(
+            primary,
+            "primary",
+            tests["pair"] + "|" + tests["query_type"] + "|" + tests["comparison"],
+        )
+        for _, index in tests.groupby(families).groups.items():
             tests.loc[index, "p_holm"] = holm_correction(
                 tests.loc[index, "p_value"].to_numpy()
             )
@@ -521,11 +529,16 @@ def analyze_comparison(
                 t_base, t_prop = (
                     time_to_epsilon(curves[m], epsilon) for m in (baseline, proposed)
                 )
-                ratios.append(
-                    t_prop / t_base if np.isfinite(t_base) and t_base > 0 else np.nan
-                )
+                # A method that never reaches epsilon counts as infinitely slow, so the ratio is 0 or infinity
+                # when only one of them reaches it, and undefined when neither does,
+                if np.isinf(t_base) and np.isinf(t_prop):
+                    ratios.append(np.nan)
+                elif np.isinf(t_base):
+                    ratios.append(0.0)
+                else:
+                    ratios.append(t_prop / t_base)
             ratios = np.asarray(ratios, dtype=float)
-            finite = ratios[np.isfinite(ratios)]
+            finite = ratios[~np.isnan(ratios)]
             if len(ratios):
                 rows.append(
                     {
@@ -534,6 +547,8 @@ def analyze_comparison(
                         "epsilon": epsilon,
                         "n_tasks": len(ratios),
                         "n_reached": len(finite),
+                        "n_only_baseline": int(np.sum(np.isposinf(finite))),
+                        "n_only_proposed": int(np.sum(finite == 0)),
                         "median_time_ratio": (
                             float(np.median(finite)) if len(finite) else np.nan
                         ),
@@ -1159,7 +1174,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--epsilon",
         type=float,
-        default=0.1,
+        default=0.02,
         help="Target RMSE of the time-to-epsilon comparison.",
     )
     args = parser.parse_args()

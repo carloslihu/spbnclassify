@@ -17,22 +17,25 @@ from src.experiments.inference.analysis import (
     time_to_epsilon,
 )
 from src.experiments.inference.run import (
-    EvidenceSpec,
-    SyntheticConfig,
-    Task,
-    UnitSpec,
     checked_reference,
+    EvidenceSpec,
     gaussian_reference,
     generate_synthetic_spbn,
     generate_tasks,
     grid_reference,
     kde_estimate,
+    _load_network,
     lw_reference,
     mixture_estimate,
+    _read_jsonl,
+    recompute_classifier_references,
     references_agree,
     repair_reference_checks,
     run_unit,
     stratified_class_reference,
+    SyntheticConfig,
+    Task,
+    UnitSpec,
 )
 
 SEED = 0
@@ -201,7 +204,8 @@ def test_holm_and_time_to_epsilon() -> None:
     )
     np.testing.assert_allclose(time_to_epsilon(curve, 0.1), 100.0, rtol=1e-10)
     assert time_to_epsilon(curve, 1e-3) == np.inf
-    assert time_to_epsilon(curve, 2.0) == 0.0
+    # The cheapest run already reaches it, so its time is an upper bound,
+    assert time_to_epsilon(curve, 2.0) == 1.0
 
 
 def _small_unit(unit_id: str, reference: str = "lw") -> UnitSpec:
@@ -279,6 +283,23 @@ def test_classifier_unit(tmp_path: Path) -> None:
         np.all(np.isfinite(results["log_loss"]))
         and results["brier"].between(0, 2).all()
     )
+
+    # In a naive Bayes, the missing features are leaves, so the stratified weights are constant (ESS = N),
+    model = _load_network(tmp_path / "iris" / "network.pkl")
+    task = Task(**_read_jsonl(tmp_path / "iris" / "tasks.jsonl")[0])
+    reference = stratified_class_reference(model, task, 2_000, SEED)
+    assert reference.ok and reference.effective_sample_size >= 1_999
+    # Fewer samples than MIN_REFERENCE_ESS fail the check, even with a 0 MCSE,
+    small = stratified_class_reference(model, task, 500, SEED)
+    assert not small.ok and "ESS" in small.message
+
+    # Recomputing the references rescores the class probability errors and is resumable,
+    assert recompute_classifier_references(unit, tmp_path / "iris") == 2
+    assert (tmp_path / "iris" / "references_v2_done").exists()
+    rescored = pd.read_csv(tmp_path / "iris" / "results.csv")
+    inference = rescored[rescored["method"].isin(["LW", "RBLW", "GS", "RBGS"])]
+    assert inference["prob_error"].between(0, 1).all()
+    assert recompute_classifier_references(unit, tmp_path / "iris") == 2
 
 
 def test_analyze_comparison(tmp_path: Path) -> None:

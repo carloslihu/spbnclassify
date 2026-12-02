@@ -76,7 +76,7 @@ from ...bnc import (
     SemiParametricNaiveBayes,
     SemiParametricTreeAugmentedNaiveBayes,
 )
-from ...data_handler import DATASET_NAME_LIST, DataHandler
+from ...data_handler import DataHandler
 from ...utils.constants import TRUE_CLASS_LABEL
 
 # endregion Imports
@@ -1099,31 +1099,117 @@ def grid_reference(
     )
 
 
-def stratified_class_reference(
-    bn: SemiParametricBayesianNetwork, task: Task, n_samples: int, seed: int
-) -> Reference:
-    """Reference class posterior P(c | e) ∝ f(e, c) of a classifier, with one plain likelihood weighting run per class clamped as evidence, whose ``log_evidence`` estimates log f(e, c).
-    Stratifying by class avoids sampling the class.
+def lw_log_evidence(
+    bn: SemiParametricBayesianNetwork,
+    evidence: dict,
+    n_samples: int,
+    seed: int,
+    max_samples: int | None = None,
+) -> tuple[float, float, int]:
+    """Plain likelihood weighting estimate of the log evidence log f(e), in batches combined through their
+    ``log_evidence``.
 
-    The class is a discrete variable with only a few categories, so instead of drawing it at random, the reference fixes each category in turn and sums over them exactly.
-    That removes the noise that comes from which class each sample happens to get.
+    After ``n_samples``, sampling continues in batches while the effective sample size is below ``MIN_REFERENCE_ESS``, up
+    to ``max_samples``, as in ``lw_reference``.
+
+    Args:
+        bn: The network.
+        evidence: The evidence.
+        n_samples: Minimum number of samples.
+        seed: Seed of the batches.
+        max_samples: Maximum number of samples (``n_samples`` by default).
+
+    Returns:
+        tuple[float, float, int]: The log evidence, the effective sample size of all the weights, and the number of
+        samples drawn.
     """
-    categories = bn._categories()[task.query]
-    log_joint, relative_variances = [], []
-    for index, category in enumerate(categories):
+    max_samples = max(max_samples or n_samples, n_samples)
+    seed_sequence = np.random.SeedSequence(seed)
+    log_sum, log_sum_squares, drawn = -np.inf, -np.inf, 0
+
+    def _ess() -> float:
+        return (
+            float(np.exp(2 * log_sum - log_sum_squares))
+            if np.isfinite(log_sum)
+            else 0.0
+        )
+
+    while drawn < max_samples:
+        if drawn >= n_samples and _ess() >= MIN_REFERENCE_ESS:
+            break
+        target = n_samples if drawn < n_samples else max_samples
+        batch = min(REFERENCE_BATCH_SIZE, target - drawn)
+        child = seed_sequence.spawn(1)[0]
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             result = bn.infer(
-                evidence={**task.evidence, task.query: category},
-                n_samples=n_samples,
-                seed=seed + index,
+                evidence=evidence,
+                n_samples=batch,
+                seed=int(child.generate_state(1)[0] % (2**31 - 1)),
                 method="lw",
                 rao_blackwellize=False,
             )
-        log_joint.append(result["parameters"]["log_evidence"])
+        parameters = result["parameters"]
+        with np.errstate(divide="ignore"):
+            batch_log_weights = (
+                np.log(parameters["weights"])
+                + parameters["log_evidence"]
+                + np.log(batch)
+            )
+        log_sum = np.logaddexp(log_sum, logsumexp(batch_log_weights))
+        log_sum_squares = np.logaddexp(
+            log_sum_squares, logsumexp(2 * batch_log_weights)
+        )
+        drawn += batch
+    return float(log_sum - np.log(drawn)), _ess(), drawn
+
+
+def stratified_class_reference(
+    bn: SemiParametricBayesianNetwork,
+    task: Task,
+    n_samples: int,
+    seed: int,
+    max_samples: int | None = None,
+) -> Reference:
+    """Reference class posterior P(c | e) ∝ f(e, c) of a classifier, with one plain likelihood weighting run per class
+    clamped as evidence, whose log evidence estimates log f(e, c). Stratifying by class avoids sampling the class.
+
+    The class is a discrete variable with only a few categories, so instead of drawing it at random, the reference fixes
+    each category in turn and sums over them exactly.
+    That removes the noise that comes from which class each sample happens to get.
+
+    The run of each class continues past ``n_samples`` while its ESS is below ``MIN_REFERENCE_ESS``, up to
+    ``max_samples``, and the reference is valid (``ok``) only if every class reaches it.
+    With degenerate weights (ESS near 1), the estimate of log f(e, c) is dominated by its largest weight and can be off by
+    hundreds of nats, which picks the wrong class with certainty.
+    The delta-method MCSE below is 0 when the probabilities are 0 or 1, so it cannot detect that case.
+
+    Args:
+        bn: The classifier.
+        task: The task, whose query is the class.
+        n_samples: Minimum samples per class.
+        seed: Seed of the first class (``seed + index`` for the others).
+        max_samples: Maximum samples per class (``n_samples`` by default).
+
+    Returns:
+        Reference: The class probabilities, with the smallest ESS of the classes as ``effective_sample_size`` and the
+        samples drawn over all the classes as ``n_samples``.
+    """
+    categories = bn._categories()[task.query]
+    log_joint, relative_variances, ess_values, drawn = [], [], [], 0
+    for index, category in enumerate(categories):
+        log_evidence, ess, n_drawn = lw_log_evidence(
+            bn,
+            {**task.evidence, task.query: category},
+            n_samples,
+            seed + index,
+            max_samples,
+        )
+        log_joint.append(log_evidence)
+        ess_values.append(ess)
+        drawn += n_drawn
         # Relative variance of the mean importance weight: (N / ESS - 1) / N
-        ess = result["parameters"]["effective_sample_size"]
-        relative_variances.append(max(1.0 / ess - 1.0 / n_samples, 0.0))
+        relative_variances.append(max(1.0 / max(ess, 1e-300) - 1.0 / n_drawn, 0.0))
     log_joint = np.asarray(log_joint)
     probabilities = np.exp(log_joint - logsumexp(log_joint))
     # Delta method for P_c = Z_c / sum_k Z_k with independent estimates Z_k of relative variances r_k
@@ -1133,11 +1219,22 @@ def stratified_class_reference(
         + p**2 * sum(probabilities[k] ** 2 * r[k] for k in range(len(r)) if k != c)
         for c, p in enumerate(probabilities)
     ]
+    min_ess = float(np.min(ess_values))
+    finite = bool(np.all(np.isfinite(probabilities)))
+    ok = finite and min_ess >= MIN_REFERENCE_ESS
+    message = ""
+    if not finite:
+        message = "stratified LW log evidence is not finite"
+    elif not ok:
+        message = f"stratified LW ESS {min_ess:.0f} < {MIN_REFERENCE_ESS}"
     return Reference(
         "stratified_lw",
-        bool(np.all(np.isfinite(probabilities))),
+        ok,
         probabilities=dict(zip(categories, probabilities.tolist())),
         mcse=float(np.sqrt(np.max(variances))),
+        effective_sample_size=min_ess,
+        message=message,
+        n_samples=drawn,
     )
 
 
@@ -1993,6 +2090,36 @@ def load_dataset(
 COLLINEAR_TOLERANCE = 1e-9
 
 
+# Datasets of E7: those of DATASET_NAME_LIST with continuous features, covering 2-5 classes, 3-30 features and 92-2000
+# training instances. Left out (2026-12-01): website_phishing (only binary or ternary features, unsuited to CKDEs),
+# pen_digits (10 classes: one stratified reference of SP-TAN/SP-BAN takes more than 15 min), and rice and
+# waveform_generator (2000 training instances, so their timed Gibbs runs take many hours, and they add no class count or
+# dimension not covered by the other datasets),
+E7_DATASETS = [
+    "HTRU2",
+    "algerian_forest_fires",
+    "banknote_authentication",
+    "blood_transfusion",
+    "breast_cancer",
+    "breast_cancer_coimbra",
+    "breast_cancer_wisconsin",
+    "ecoli",
+    "electrical_grid_stability",
+    "glass",
+    "haberman's_survival",
+    "iris",
+    "magic_gamma_telescope",
+    "mammographic_mass",
+    "occupancy_detection",
+    "page_blocks_classification",
+    "parkinson's",
+    "user_knowledge_modeling",
+    "vertebral_column",
+    "wholesale_customers",
+    "wine",
+]
+
+
 CLASSIFIERS = {
     "SP-NB": SemiParametricNaiveBayes,
     "SP-TAN": SemiParametricTreeAugmentedNaiveBayes,
@@ -2059,7 +2186,11 @@ def prepare_classifier_unit(unit: UnitSpec, unit_path: Path) -> int:
             tasks.append(task)
             references.append(
                 stratified_class_reference(
-                    model, task, unit.n_reference, unit.seed + 7919
+                    model,
+                    task,
+                    unit.n_reference,
+                    unit.seed + 7919,
+                    unit.n_reference_max,
                 )
             )
             # Every 10% of the tasks, since E7 has many cheap tasks per unit
@@ -2152,11 +2283,8 @@ def run_classifier_unit(
                 "probabilities": json.dumps(dict(zip(classes, p.tolist()))),
             }
             if reference.ok:
-                scores["prob_error"] = float(
-                    max(
-                        abs(probabilities.get(c, 0.0) - reference.probabilities[c])
-                        for c in classes
-                    )
+                scores["prob_error"] = _class_probability_error(
+                    probabilities, reference
                 )
             return scores
 
@@ -2204,6 +2332,72 @@ def run_classifier_unit(
             )
 
     return rows
+
+
+def _class_probability_error(
+    probabilities: dict[str, float], reference: Reference
+) -> float:
+    """Maximum absolute error of the class probabilities, NaN if the reference is not valid"""
+    if not reference.ok:
+        return np.nan
+    return float(
+        max(
+            abs(probabilities.get(c, 0.0) - reference.probabilities[c])
+            for c in reference.probabilities
+        )
+    )
+
+
+def recompute_classifier_references(unit: UnitSpec, unit_path: Path) -> int:
+    """Recomputes the references of a finished E7 unit with ``stratified_class_reference`` and rescores the
+    ``prob_error`` of its results, without running the methods again.
+
+    The references of the first E7 run had no ESS check (see ``stratified_class_reference``). The classifier and tasks
+    are read from the unit folder, so they are the same ones as in the timed results. The ``references_v2_done`` marker
+    makes the stage resumable.
+
+    Args:
+        unit: The unit.
+        unit_path: Its folder.
+
+    Returns:
+        int: Number of tasks.
+    """
+    marker = unit_path / "references_v2_done"
+    tasks = [Task(**row) for row in _read_jsonl(unit_path / "tasks.jsonl")]
+    if marker.exists():
+        return len(tasks)
+    model = _load_network(unit_path / "network.pkl")
+    references, start = [], time.perf_counter()
+    for task in tasks:
+        references.append(
+            stratified_class_reference(
+                model, task, unit.n_reference, unit.seed + 7919, unit.n_reference_max
+            )
+        )
+        if len(references) % max(len(tasks) // 10, 1) == 0:
+            _log_progress(unit.unit_id, len(references), len(tasks), start)
+    _write_atomically(
+        unit_path / "references.jsonl",
+        "".join(
+            json.dumps({"task_id": t.task_id, **asdict(r)}, default=_json_default)
+            + "\n"
+            for t, r in zip(tasks, references)
+        ),
+    )
+    by_task = {t.task_id: r for t, r in zip(tasks, references)}
+    for name in ["results_gpu.csv", "results_cpu.csv", "results.csv"]:
+        path = unit_path / name
+        if not path.exists() or path.stat().st_size <= 1:
+            continue
+        results = pd.read_csv(path, low_memory=False)
+        results["prob_error"] = [
+            _class_probability_error(json.loads(p), by_task[t])
+            for p, t in zip(results["probabilities"], results["task_id"])
+        ]
+        _write_atomically(path, results.to_csv(index=False))
+    marker.touch()
+    return len(tasks)
 
 
 # endregion Real datasets (E7)
@@ -2575,6 +2769,7 @@ STAGE_FUNCTIONS = {
     "runs": run_unit,
     "runs_gpu": run_unit_gpu,
     "runs_cpu": run_unit_cpu,
+    "recompute_references": recompute_classifier_references,
 }
 
 
@@ -2771,6 +2966,19 @@ def run_experiment(experiment: str, args: argparse.Namespace) -> Path:
 
     gpus = args.gpus if args.gpus is not None else available_gpus()
     failures = []
+    if args.stage == "recompute_references":
+        if experiment != "E7":
+            raise ValueError("--stage recompute_references only applies to E7.")
+        unfinished = _pending("done")
+        finished = [u for u in units if u not in unfinished]
+        print(f"{experiment}: recomputing the references of {len(finished)} units.")
+        failures += _execute_stage(
+            "recompute_references",
+            finished,
+            output_path,
+            args.reference_workers,
+            gpus,
+        )
     if args.stage in ("all", "references"):
         pending = _pending("references_done", "done")
         if args.help_references:
@@ -2960,10 +3168,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--stage",
-        choices=["all", "references", "runs"],
+        choices=["all", "references", "runs", "recompute_references"],
         default="all",
         help="'references' builds the networks, tasks and references (untimed); 'runs' runs and times the methods "
-        "(computing the missing references first); 'all' runs both stages.",
+        "(computing the missing references first); 'all' runs both stages; 'recompute_references' (E7 only) recomputes "
+        "the references of the finished units and rescores their class probability errors.",
     )
     parser.add_argument(
         "--max_workers",
@@ -3036,7 +3245,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         n_prior=20_000,
         n_chains=GIBBS_DEFAULTS["n_chains"],
         burn_in=GIBBS_DEFAULTS["burn_in"],
-        datasets=DATASET_NAME_LIST,
+        datasets=E7_DATASETS,
         max_train_size=2000,
         classifier_sample_size=1000,
         classifier_reps=5,
