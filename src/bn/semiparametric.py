@@ -434,7 +434,7 @@ class SemiParametricBayesianNetwork(
     ) -> float:
         """Weighted Silverman's rule of thumb h = 1.06 * std_w * n_eff**(-1/5) of the posterior KDE, with the effective sample
         size n_eff = 1 / sum(w**2) unless a finite ``effective_sample_size`` is given (e.g., the MCMC ESS). If h is not finite
-        or not positive (e.g., all the samples are equal), h = max(std_w, 1).
+        or not positive (e.g., all the samples are equal), h = max(std_w, 1), or h = 1 if std_w is not finite.
         """
         weighted_mean = np.sum(weights * samples)
         weighted_std = np.sqrt(np.sum(weights * (samples - weighted_mean) ** 2))
@@ -445,7 +445,8 @@ class SemiParametricBayesianNetwork(
         )
         bandwidth = 1.06 * weighted_std * (n_eff ** (-1.0 / 5.0))
         if not np.isfinite(bandwidth) or bandwidth <= 0:
-            bandwidth = max(weighted_std, 1.0)
+            # NOTE: max(inf, 1) is inf and max(nan, 1.0) is nan, so a non-finite std falls back to 1.
+            bandwidth = max(weighted_std, 1.0) if np.isfinite(weighted_std) else 1.0
         return float(bandwidth)
 
     def _posterior_density(
