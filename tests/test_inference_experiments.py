@@ -18,6 +18,7 @@ from src.experiments.inference.analysis import (
 )
 from src.experiments.inference.run import (
     checked_reference,
+    crps_on_grid,
     EvidenceSpec,
     gaussian_reference,
     generate_synthetic_spbn,
@@ -33,6 +34,7 @@ from src.experiments.inference.run import (
     repair_reference_checks,
     run_unit,
     stratified_class_reference,
+    stratified_continuous_reference,
     SyntheticConfig,
     Task,
     UnitSpec,
@@ -300,6 +302,82 @@ def test_classifier_unit(tmp_path: Path) -> None:
     inference = rescored[rescored["method"].isin(["LW", "RBLW", "GS", "RBGS"])]
     assert inference["prob_error"].between(0, 1).all()
     assert recompute_classifier_references(unit, tmp_path / "iris") == 2
+
+
+def test_crps_on_grid() -> None:
+    """Test the CRPS against its closed form for a standard Gaussian and for a point mass."""
+    grid = np.linspace(-10, 10, 20001)
+    expected = 2 * norm.pdf(0.5) + 0.5 * (2 * norm.cdf(0.5) - 1) - 1 / np.sqrt(np.pi)
+    assert crps_on_grid(grid, norm.cdf(grid), 0.5) == pytest.approx(expected, abs=1e-3)
+    assert crps_on_grid(grid, (grid >= 1.0).astype(float), 1.0) == pytest.approx(
+        0.0, abs=1e-3
+    )
+    # A true value outside the grid adds its distance to the grid,
+    assert crps_on_grid(grid, (grid >= 0).astype(float), 12.0) == pytest.approx(
+        12.0, abs=1e-3
+    )
+
+
+def test_continuous_unit(tmp_path: Path) -> None:
+    """Test the continuous queries of E6 on an SP-TAN classifier of iris with the class unobserved."""
+    unit = UnitSpec(
+        unit_id="iris_SP-TAN",
+        kind="real_continuous",
+        factors={"dataset": "iris", "model": "SP-TAN"},
+        config={"dataset": "iris", "model": "SP-TAN", "max_train_size": 200},
+        seed=SEED,
+        evidence={},
+        query_types=["clg", "s_continuous"],
+        n_tasks=2,
+        methods=["LW", "RBLW", "GS", "RBGS"],
+        sample_sizes={"lw": [200, 1000], "gibbs": [200]},
+        n_reps=2,
+        reference="stratified_lw",
+        n_reference=20_000,
+        n_reference_max=100_000,
+        gibbs_options={"n_chains": 10, "burn_in": 5},
+        extra={"missing_rate": 0.3, "source_unit": str(tmp_path / "missing")},
+    )
+    run_unit(unit, tmp_path / "iris")
+    info = json.loads((tmp_path / "iris" / "network.json").read_text())
+    assert info["network_source"] == "fitted"
+    tasks = [Task(**row) for row in _read_jsonl(tmp_path / "iris" / "tasks.jsonl")]
+    assert tasks and all(isinstance(t.true_value, float) for t in tasks)
+    assert all(t.query not in t.evidence and t.evidence for t in tasks)
+    model = _load_network(tmp_path / "iris" / "network.pkl")
+    assert all(model.true_label not in t.evidence for t in tasks)
+    results = pd.read_csv(tmp_path / "iris" / "results.csv")
+    assert set(results["method"]) == {"LW", "RBLW", "GS", "RBGS"}
+    assert (results["crps"] >= 0).all() and (results["reference_crps"] > 0).all()
+    assert np.all(np.isfinite(results["err_mean"]))
+
+    # The stratified reference agrees with a plain LW reference, which samples the class,
+    references = _read_jsonl(tmp_path / "iris" / "references.jsonl")
+    assert any(r["ok"] for r in references)
+    task = next(t for t, r in zip(tasks, references) if r["ok"])
+    stratified = stratified_continuous_reference(
+        model, task, model.true_label, 50_000, SEED
+    )
+    plain = lw_reference(model, task, 200_000, SEED)
+    assert stratified.ok
+    assert (
+        abs(stratified.mean - plain.mean)
+        < 5 * np.hypot(stratified.mcse, plain.mcse) + 1e-3 * stratified.std
+    )
+
+    # A unit whose E7 source exists reuses its classifier and test instances,
+    reused = UnitSpec(
+        **{
+            **asdict(unit),
+            "methods": ["LW"],
+            "extra": {"missing_rate": 0.3, "source_unit": str(tmp_path / "iris")},
+        }
+    )
+    run_unit(reused, tmp_path / "reused")
+    info = json.loads((tmp_path / "reused" / "network.json").read_text())
+    assert info["network_source"] == str(tmp_path / "iris")
+    reused_tasks = _read_jsonl(tmp_path / "reused" / "tasks.jsonl")
+    assert [t["evidence"] for t in reused_tasks] == [t.evidence for t in tasks]
 
 
 def test_analyze_comparison(tmp_path: Path) -> None:

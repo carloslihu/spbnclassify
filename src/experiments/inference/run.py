@@ -6,6 +6,7 @@ Each experiment (E1-E7) writes its raw results to ``data/results/inference/<expe
         - ``network.pkl``: the fitted network (or classifier), which the timed stage loads.
         - ``network.json``: its description, with the timing device added by the timed stage.
         - ``train_features.csv`` and ``test_rows.csv`` (E7): the training features of the imputers and the test instances.
+        - ``test_rows.csv`` (E6): the test instances whose features are queried.
         - ``tasks.jsonl``, ``references.jsonl`` and ``results.csv``: as below, for this unit only.
         - ``results_gpu.csv`` and ``results_cpu.csv``: the runs of the LW family (GPU workers) and of the Gibbs family and
           imputation (CPU workers), the two parts of the timed stage, concatenated in ``results.csv``.
@@ -17,12 +18,12 @@ Each experiment (E1-E7) writes its raw results to ``data/results/inference/<expe
           ``frac_rb``, ``n_delta``, ``mean_ckde_size``), the generator settings (``config_*``), ``network_seed``, the
           factor and level, and the GPU and cores of the timed runs.
         - ``tasks.jsonl``: one record per task, with the query, its type, the evidence values, the task factors
-          (evidence location, rarity, k, ...) and the true class (E7 only).
+          (evidence location, rarity, k, ...) and the true value (the class in E7, the queried feature in E6).
         - ``references.jsonl``: one record per task with the reference posterior: its method (exact, grid or lw),
           whether it passed the check (``ok``, and ``message`` otherwise), mean, std, class probabilities, the CDF on a
           1024-point grid (for W1), and its MCSE and effective sample size.
         - ``results.csv``: one row per (task, method, N, repetition), with the estimates, errors, cost and diagnostics of
-          the run.
+          the run, and in E6 the CRPS of the estimate with respect to the true value.
 ``analysis.py`` builds the figures, tables and statistical tests from these files.
 
 Usage (from the library root):
@@ -85,9 +86,9 @@ from ...utils.constants import TRUE_CLASS_LABEL
 # src/experiments/<group>/<module>.py -> library root
 LIBRARY_ROOT_PATH = Path(__file__).resolve().parents[3]
 RESULT_PATH = LIBRARY_ROOT_PATH / "data" / "results" / "inference"
-# E6 (SPBNs learned from real data) was removed; the other experiments keep their numbers so that their result folders
-# stay valid. E1, E5 and the rejection ablation of E4 are reported in the appendix of the article.
-EXPERIMENT_NAMES = ["E1", "E2", "E3", "E4", "E5", "E7"]
+# E6 (continuous queries on the SPBN classifiers of E7, added 2026-12-03) reuses the number of a removed experiment on
+# SPBNs learned from real data. E1, E5 and the rejection ablation of E4 are reported in the appendix of the article.
+EXPERIMENT_NAMES = ["E1", "E2", "E3", "E4", "E5", "E6", "E7"]
 
 # Inference methods: the arguments of ``SemiParametricBayesianNetwork.infer``, plus the posterior ``estimator``:
 # "default" is the estimate of the article (mixture of exact posteriors for the Rao-Blackwellized CLG query, KDE for a sampled continuous query, frequencies for a discrete query), and "sampled_kde" draws the Rao-Blackwellized query from its exact posterior given each sample and uses a KDE (ablation E4).
@@ -671,24 +672,38 @@ def _reference_from_weighted_samples(
     )
 
 
-def lw_reference(
+def _lw_weighted_samples(
     bn: SemiParametricBayesianNetwork,
-    task: Task,
+    evidence: dict,
+    query: str,
+    is_discrete: bool,
     n_samples: int,
     seed: int,
     max_samples: int | None = None,
-) -> Reference:
-    """Reference posterior with plain likelihood weighting (every variable sampled), in batches combined through their
-    ``log_evidence``, so the unnormalized weights of all the batches are on the same scale.
+    stop_if_degenerate: bool = False,
+) -> tuple[np.ndarray, np.ndarray, float, int]:
+    """Plain likelihood weighting samples of the query, in batches combined through their ``log_evidence``, so the
+    unnormalized weights of all the batches are on the same scale (their mean estimates f(e)).
 
     After ``n_samples``, sampling continues in batches while the effective sample size is below ``MIN_REFERENCE_ESS``, up
-    to ``max_samples`` (unlikely evidence degenerates the weights, which is where the methods differ most, so a fixed budget
-    would discard exactly those tasks). Samples whose weight is below exp(-``REFERENCE_PRUNE_LOG_WEIGHT``) times the
-    running maximum are not stored, since their contribution is negligible, which bounds the memory of large references;
-    the effective sample size is computed from all the weights.
+    to ``max_samples``. Samples whose weight is below exp(-``REFERENCE_PRUNE_LOG_WEIGHT``) times the running maximum are
+    not stored, since their contribution is negligible, which bounds the memory of large references.
+
+    Args:
+        bn: The network.
+        evidence: The evidence.
+        query: The query variable.
+        is_discrete: Whether the query is discrete (its values are kept as strings).
+        n_samples: Minimum number of samples.
+        seed: Seed of the batches.
+        max_samples: Maximum number of samples (``n_samples`` by default).
+        stop_if_degenerate: Stop the extension early if the ESS is below ``MIN_EXTENSION_ESS`` (see ``lw_log_evidence``).
+
+    Returns:
+        tuple[np.ndarray, np.ndarray, float, int]: The stored values and unnormalized log weights, the effective sample
+        size of all the weights, and the number of samples drawn.
     """
     max_samples = max(max_samples or n_samples, n_samples)
-    is_discrete = task.query_type == "discrete"
     seed_sequence = np.random.SeedSequence(seed)
     values, log_weights = [], []
     log_sum, log_sum_squares, log_max = -np.inf, -np.inf, -np.inf
@@ -702,7 +717,10 @@ def lw_reference(
         )
 
     while drawn < max_samples:
-        if drawn >= n_samples and _ess() >= MIN_REFERENCE_ESS:
+        if drawn >= n_samples and (
+            _ess() >= MIN_REFERENCE_ESS
+            or (stop_if_degenerate and _ess() < MIN_EXTENSION_ESS)
+        ):
             break
         target = n_samples if drawn < n_samples else max_samples
         batch = min(REFERENCE_BATCH_SIZE, target - drawn)
@@ -710,7 +728,7 @@ def lw_reference(
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             result = bn.infer(
-                evidence=task.evidence,
+                evidence=evidence,
                 n_samples=batch,
                 seed=int(child.generate_state(1)[0] % (2**31 - 1)),
                 method="lw",
@@ -723,7 +741,7 @@ def lw_reference(
                 + parameters["log_evidence"]
                 + np.log(batch)
             )
-        column = parameters["assignments"][task.query]
+        column = parameters["assignments"][query]
         batch_values = (
             column.astype(str).to_numpy()
             if is_discrete
@@ -738,13 +756,29 @@ def lw_reference(
         values.append(batch_values[keep])
         log_weights.append(batch_log_weights[keep])
         drawn += batch
+    return np.concatenate(values), np.concatenate(log_weights), _ess(), drawn
+
+
+def lw_reference(
+    bn: SemiParametricBayesianNetwork,
+    task: Task,
+    n_samples: int,
+    seed: int,
+    max_samples: int | None = None,
+) -> Reference:
+    """Reference posterior with plain likelihood weighting (every variable sampled), see ``_lw_weighted_samples``.
+
+    The extension past ``n_samples`` matters because unlikely evidence degenerates the weights, which is where the
+    methods differ most, so a fixed budget would discard exactly those tasks. The effective sample size is computed from
+    all the weights, including the pruned ones.
+    """
+    is_discrete = task.query_type == "discrete"
+    values, log_weights, ess, drawn = _lw_weighted_samples(
+        bn, task.evidence, task.query, is_discrete, n_samples, seed, max_samples
+    )
     categories = bn._categories()[task.query] if is_discrete else []
     reference = _reference_from_weighted_samples(
-        np.concatenate(values),
-        np.concatenate(log_weights),
-        is_discrete,
-        categories,
-        ess=_ess(),
+        values, log_weights, is_discrete, categories, ess=ess
     )
     reference.n_samples = drawn
     return reference
@@ -1245,6 +1279,74 @@ def stratified_class_reference(
     )
 
 
+def stratified_continuous_reference(
+    bn: SemiParametricBayesianNetwork,
+    task: Task,
+    class_variable: str,
+    n_samples: int,
+    seed: int,
+    max_samples: int | None = None,
+) -> Reference:
+    """Reference posterior of a continuous query of a classifier whose class is unobserved, with one plain likelihood
+    weighting run per class clamped as evidence (see ``stratified_class_reference``).
+
+    The posterior is the mixture f(q | e) = sum_c P(c | e) f(q | e, c), with P(c | e) ∝ f(e, c). Dividing the unnormalized
+    weights of each run by its number of samples puts all the runs on the scale of f(e, c), so the normalized weights of
+    the pooled samples give that mixture without sampling the class, which plain Gibbs sampling barely moves when the
+    classes separate the features.
+
+    Args:
+        bn: The classifier.
+        task: The task, whose query is a continuous feature.
+        class_variable: The class variable, which must not be in the evidence.
+        n_samples: Minimum samples per class.
+        seed: Seed of the first class (``seed + index`` for the others).
+        max_samples: Maximum samples per class (``n_samples`` by default).
+
+    Returns:
+        Reference: The moments and CDF of the query, valid (``ok``) only if the run of every class reaches an ESS of
+        ``MIN_REFERENCE_ESS``, with the smallest ESS of the classes as ``effective_sample_size`` and the samples drawn over
+        all the classes as ``n_samples``.
+    """
+    categories = bn._categories()[class_variable]
+    values, log_weights, ess_values, drawn = [], [], [], 0
+    for index, category in enumerate(categories):
+        class_values, class_log_weights, ess, n_drawn = _lw_weighted_samples(
+            bn,
+            {**task.evidence, class_variable: category},
+            task.query,
+            False,
+            n_samples,
+            seed + index,
+            max_samples,
+            stop_if_degenerate=True,
+        )
+        values.append(class_values)
+        log_weights.append(class_log_weights - np.log(n_drawn))
+        ess_values.append(ess)
+        drawn += n_drawn
+    log_weights = np.concatenate(log_weights)
+    min_ess = float(np.min(ess_values))
+    if not np.isfinite(log_weights).any():
+        return Reference(
+            "stratified_lw",
+            False,
+            message="stratified LW log evidence is not finite",
+            effective_sample_size=min_ess,
+            n_samples=drawn,
+        )
+    reference = _reference_from_weighted_samples(
+        np.concatenate(values), log_weights, False, []
+    )
+    reference.method = "stratified_lw"
+    reference.effective_sample_size = min_ess
+    reference.n_samples = drawn
+    if min_ess < MIN_REFERENCE_ESS:
+        reference.ok = False
+        reference.message = f"stratified LW ESS {min_ess:.0f} < {MIN_REFERENCE_ESS}"
+    return reference
+
+
 # endregion Reference posteriors
 
 
@@ -1328,6 +1430,26 @@ def kde_estimate(
     }
 
 
+def crps_on_grid(grid: np.ndarray, cdf: np.ndarray, true_value: float) -> float:
+    """Continuous ranked probability score, the integral of (F(x) - 1(x >= y))**2, of a CDF given on a grid.
+
+    Outside the grid the CDF is taken as 0 (below) or 1 (above), so a true value outside the grid adds its distance to
+    the grid. The grid of a reference covers its posterior widened by 5 standard deviations, so the estimates have
+    negligible mass outside it.
+
+    Args:
+        grid: Increasing grid points.
+        cdf: The CDF at the grid points.
+        true_value: The observed value y.
+
+    Returns:
+        float: The CRPS, in the units of the variable (0 for a point mass at y).
+    """
+    indicator = (grid >= true_value).astype(float)
+    score = float(np.trapezoid((cdf - indicator) ** 2, grid))
+    return score + max(grid[0] - true_value, 0.0) + max(true_value - grid[-1], 0.0)
+
+
 def estimate_posterior(
     bn: SemiParametricBayesianNetwork,
     infer_dict: dict,
@@ -1338,6 +1460,8 @@ def estimate_posterior(
 ) -> dict:
     """Posterior estimate of the query (Equation posterior_estimate of the article) and its errors with respect to the reference:
     the mean and standard deviation errors and the Wasserstein-1 distance normalized by the reference standard deviation for continuous queries, and the maximum absolute probability error for discrete queries.
+    A continuous query with a true value (E6) also gets the CRPS of the estimate with respect to it (``crps_on_grid``),
+    and the CRPS of the reference posterior (``reference_crps``), the best that the methods can reach.
     """
     parameters = infer_dict["parameters"]
     weights = np.asarray(parameters["weights"], dtype=float)
@@ -1386,6 +1510,11 @@ def estimate_posterior(
             )
             / reference.std
         )
+        if isinstance(task.true_value, (int, float)):
+            row["crps"] = crps_on_grid(grid, estimate["cdf"], float(task.true_value))
+            row["reference_crps"] = crps_on_grid(
+                grid, np.asarray(reference.cdf), float(task.true_value)
+            )
     return row
 
 
@@ -1637,7 +1766,7 @@ class UnitSpec:
 
     Attributes:
         unit_id: Unique identifier within the experiment (also the folder name).
-        kind: "synthetic", "gaussian", "two_node" or "classifier".
+        kind: "synthetic", "gaussian", "two_node", "classifier" (E7) or "real_continuous" (E6).
         factors: Experimental factors of the unit (e.g., {"factor": "frac_clg", "level": 0.3}), copied to every row.
         config: Synthetic configuration (``SyntheticConfig`` as a dict), or the dataset and model.
         seed: Seed of the network and of the tasks.
@@ -1647,7 +1776,7 @@ class UnitSpec:
         methods: Method names of ``METHODS``.
         sample_sizes: Sample sizes per method family ("lw", "gibbs").
         n_reps: Repetitions per method and sample size.
-        reference: "exact", "grid", "lw+gibbs", "stratified_lw" or "none".
+        reference: "exact", "grid", "lw+gibbs", "lw", "stratified_lw" or "none".
     """
 
     unit_id: str
@@ -1721,6 +1850,24 @@ def compute_reference(
                     unit.seed + 7919,
                     max_samples=unit.n_reference_max,
                 )
+            case "stratified_lw":
+                # Classifiers with an unobserved class: stratified by class (E6, see prepare_continuous_unit)
+                if task.query_type == "discrete":
+                    return stratified_class_reference(
+                        bn,
+                        task,
+                        unit.n_reference,
+                        unit.seed + 7919,
+                        unit.n_reference_max,
+                    )
+                return stratified_continuous_reference(
+                    bn,
+                    task,
+                    bn.true_label,
+                    unit.n_reference,
+                    unit.seed + 7919,
+                    unit.n_reference_max,
+                )
             case "none":
                 return Reference("none", False)
     except (
@@ -1790,8 +1937,13 @@ def prepare_unit(unit: UnitSpec, unit_path: Path) -> int:
     if (unit_path / "references_done").exists() or (unit_path / "done").exists():
         return -1
     unit_path.mkdir(parents=True, exist_ok=True)
-    if unit.kind == "classifier":
-        n_tasks = prepare_classifier_unit(unit, unit_path)
+    if unit.kind in ("classifier", "real_continuous"):
+        prepare = (
+            prepare_classifier_unit
+            if unit.kind == "classifier"
+            else prepare_continuous_unit
+        )
+        n_tasks = prepare(unit, unit_path)
         (unit_path / "references_done").touch()
         return n_tasks
 
@@ -2134,18 +2286,131 @@ CLASSIFIERS = {
 }
 
 
+def fit_classifier(unit: UnitSpec) -> tuple[Any, pd.DataFrame, pd.DataFrame]:
+    """Fits the classifier of a real-data unit (E6, E7) on the training partition of its dataset.
+
+    Args:
+        unit: The unit, whose config has the dataset, the model and ``max_train_size``.
+
+    Returns:
+        tuple[Any, pd.DataFrame, pd.DataFrame]: The fitted classifier, and the training and test partitions.
+    """
+    train, test = load_dataset(
+        unit.config["dataset"], unit.seed, unit.config.get("max_train_size", 2000)
+    )
+    features = [c for c in train.columns if c != TRUE_CLASS_LABEL]
+    model = CLASSIFIERS[unit.config["model"]](seed=unit.seed)
+    model.fit(train[features], train[TRUE_CLASS_LABEL])
+    return model, train, test
+
+
+def prepare_continuous_unit(unit: UnitSpec, unit_path: Path) -> int:
+    """Reference stage of E6: continuous queries on an SPBN classifier learned from real data, whose class is unobserved.
+
+    The classifier and the test instances are those of the E7 unit of the same dataset and model (``extra["source_unit"]``)
+    when it exists, so E6 and E7 study the same networks; otherwise the classifier is fitted as in E7. For each query type
+    ("clg": a CLG feature that RB integrates out, "s_continuous": a sampled feature), each task takes a different test
+    instance, queries a random feature of that type, and removes the other features completely at random with probability
+    ``extra["missing_rate"]``; the remaining features are the evidence and the true value of the query is kept for its
+    CRPS. The reference is stratified by class (``stratified_continuous_reference``).
+
+    Args:
+        unit: The unit.
+        unit_path: Its folder.
+
+    Returns:
+        int: The number of tasks.
+    """
+    source = Path(unit.extra.get("source_unit", ""))
+    if (source / "network.pkl").exists() and (source / "test_rows.csv").exists():
+        model = _load_network(source / "network.pkl")
+        test_rows = pd.read_csv(source / "test_rows.csv")
+        network_source = str(source)
+    else:
+        model, _, test_rows = fit_classifier(unit)
+        network_source = "fitted"
+    features = [
+        f for f in model.feature_names_in_ if f in model.nodes() and f in test_rows
+    ]
+    sampled = model._sampled_nodes()
+    pools = {
+        query_type: [
+            f for f in features if node_query_type(model, f, sampled) == query_type
+        ]
+        for query_type in unit.query_types
+    }
+    info = describe_network(model)
+    info.update(
+        {
+            "unit_id": unit.unit_id,
+            "dataset": unit.config["dataset"],
+            "model": unit.config["model"],
+            "network_source": network_source,
+            **{f"n_query_{key}": len(pool) for key, pool in pools.items()},
+            **unit.factors,
+        }
+    )
+
+    rng = np.random.default_rng(unit.seed + 2)
+    order = rng.permutation(len(test_rows))
+    missing_rate = unit.extra["missing_rate"]
+    tasks, position = [], 0
+    for query_type in unit.query_types:
+        if not pools[query_type]:
+            continue
+        for task_index in range(unit.n_tasks):
+            row_index = int(order[position % len(order)])
+            position += 1
+            row = test_rows.iloc[row_index]
+            query = str(rng.choice(pools[query_type]))
+            others = [f for f in features if f != query]
+            missing = rng.random(len(others)) < missing_rate
+            if missing.size and missing.all():
+                missing[rng.integers(len(missing))] = False
+            evidence = {f: float(row[f]) for f, m in zip(others, missing) if not m}
+            tasks.append(
+                Task(
+                    task_id=f"{unit.unit_id}/{query_type}_{task_index}",
+                    query=query,
+                    query_type=query_type,
+                    evidence=evidence,
+                    factors={
+                        "missing_rate": missing_rate,
+                        "n_missing": int(missing.sum()) + 1,
+                        "n_evidence": len(evidence),
+                        "test_row": row_index,
+                        "n_unobserved_rb_ancestors": unobserved_rb_ancestors(
+                            model, evidence, sampled
+                        ),
+                    },
+                    true_value=float(row[query]),
+                )
+            )
+    start = time.perf_counter()
+    references = []
+    for index, task in enumerate(tasks):
+        references.append(compute_reference(model, task, unit, pd.DataFrame()))
+        _log_progress(unit.unit_id, index + 1, len(tasks), start)
+
+    _save_network(model, unit_path / "network.pkl")
+    test_rows.to_csv(unit_path / "test_rows.csv", index=False)
+    with open(unit_path / "network.json", "w") as f:
+        json.dump(info, f, default=_json_default, indent=2)
+    _write_jsonl(unit_path / "tasks.jsonl", [asdict(task) for task in tasks])
+    _write_jsonl(
+        unit_path / "references.jsonl",
+        [{"task_id": t.task_id, **asdict(r)} for t, r in zip(tasks, references)],
+    )
+    return len(tasks)
+
+
 def prepare_classifier_unit(unit: UnitSpec, unit_path: Path) -> int:
     """Reference stage of E7: fits the classifier, removes features of the test instances completely at random, and
     computes the reference class posteriors with stratified likelihood weighting. Besides the files of ``prepare_unit``,
     it writes ``train_features.csv`` (for the imputation baselines) and ``test_rows.csv`` (the selected test instances).
     Returns the number of tasks."""
     dataset_name, model_name = unit.config["dataset"], unit.config["model"]
-    train, test = load_dataset(
-        dataset_name, unit.seed, unit.config.get("max_train_size", 2000)
-    )
-    features = [c for c in train.columns if c != TRUE_CLASS_LABEL]
-    model = CLASSIFIERS[model_name](seed=unit.seed)
-    model.fit(train[features], train[TRUE_CLASS_LABEL])
+    model, train, test = fit_classifier(unit)
     model_features = list(model.feature_names_in_)
     # Zero-variance features are not variables of the network, so they cannot be evidence
     network_features = [f for f in model_features if f in model.nodes()]
@@ -2710,6 +2975,42 @@ def build_units(experiment: str, args: argparse.Namespace) -> list[UnitSpec]:
                     )
         return units
 
+    if experiment == "E6":
+        # Continuous queries on the classifiers of E7 (same datasets, models and seed), with the class unobserved
+        for dataset in args.datasets:
+            for model_name in CLASSIFIERS:
+                unit_id = f"{dataset}_{model_name}"
+                units.append(
+                    UnitSpec(
+                        unit_id,
+                        "real_continuous",
+                        {"dataset": dataset, "model": model_name},
+                        {
+                            "dataset": dataset,
+                            "model": model_name,
+                            "max_train_size": args.max_train_size,
+                        },
+                        args.seed,
+                        {},
+                        ["clg", "s_continuous"],
+                        args.n_tasks,
+                        all_methods,
+                        sizes,
+                        reference="stratified_lw",
+                        extra={
+                            "missing_rate": 0.3,
+                            "source_unit": str(
+                                Path(args.output_dir)
+                                / "E7"
+                                / "units"
+                                / _safe_name(unit_id)
+                            ),
+                        },
+                        **common,
+                    )
+                )
+        return units
+
     if experiment == "E7":
         for dataset in args.datasets:
             for model_name in CLASSIFIERS:
@@ -3161,7 +3462,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--n_chains", type=int, help="Chains of GS and RBGS.")
     parser.add_argument("--burn_in", type=int, help="Burn-in sweeps of GS and RBGS.")
-    parser.add_argument("--datasets", nargs="+", help="Public datasets of E7.")
+    parser.add_argument("--datasets", nargs="+", help="Public datasets of E6 and E7.")
     parser.add_argument(
         "--max_train_size",
         type=int,
@@ -3272,6 +3573,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         # One stratified reference per test instance, missing rate and classifier (200 per unit): 2 * 10**5 samples per
         # class keep it affordable, and are still far more precise than the N = 10**3 of the methods,
         defaults.update(n_reference=200_000)
+    if args.experiment == "E6":
+        # A stratified reference per task (at most 10 per unit) with 10**6 samples per class, extended up to 10**7 while
+        # the ESS of a class is below MIN_REFERENCE_ESS,
+        defaults.update(n_reference=1_000_000)
     if args.experiment == "E5":
         defaults.update(
             n_reps=5,

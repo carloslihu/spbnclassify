@@ -19,13 +19,17 @@ Tables (``tables/<name>.csv`` and ``.tex``):
       each variant per N).
     - E5: ``E5_costs`` (setup time a and time per sample b of runtime(N) = a + b N, and kernel evaluations per sample,
       per factor level and method) and ``E5_slopes`` (log-log slope of b versus each numeric factor).
+    - E6: the tables of E2 (``E6_task_summary``, ``E6_paired_tests``, ``E6_time_to_epsilon``, ``E6_diagnostics``) on the
+      continuous queries of the SPBN classifiers learned from real data, with the units (dataset and classifier) as the
+      paired observations, and ``E6_crps`` (ratio of the CRPS of the estimates with respect to the true values to the
+      CRPS of the reference posterior, per method, query type and N).
     - E7: ``E7_classification`` (log-loss, Brier, accuracy, probability error and runtime per dataset, model, missing
       rate and method), ``E7_overall`` (the same per missing rate and method), and for the log-loss and the probability
       error ``E7_<metric>_ranking.csv`` and ``E7_<metric>_friedman.csv`` (ranks and Friedman test with the datasets as
       blocks), overall and per missing rate (``E7_<metric>_rate<r>``).
 
 Figures (``figures/<name>.png`` and ``.pdf``):
-    - ``E1_rmse_vs_n``, ``E2_rmse_vs_n``, ``E2_rmse_vs_time`` and ``E4_<ablation>_rmse_vs_n``: median RMSE over the
+    - ``E1_rmse_vs_n``, ``E2_rmse_vs_n``, ``E2_rmse_vs_time`` (and the same for E6) and ``E4_<ablation>_rmse_vs_n``: median RMSE over the
       tasks (with IQR band) versus N or runtime, on log-log axes.
     - ``E3_regimes``: relative RMSE reduction (top) and n_eff / N (bottom) versus each factor.
     - ``E5_time_per_sample``: time per sample versus each factor.
@@ -1064,6 +1068,42 @@ def _friedman_and_cd(
     plt.close("all")
 
 
+def analyze_e6(results: pd.DataFrame, output: Path, epsilon: float) -> None:
+    """E6: the comparison of E2 on the continuous queries of real-data classifiers, and the CRPS with respect to the true
+    values. The CRPS is in the units of each feature, so it is reported as its ratio to the CRPS of the reference
+    posterior, which is 1 for an exact estimate."""
+    analyze_comparison(
+        results, output, epsilon, "E6", "E6: continuous queries on real-data SPBNs"
+    )
+    if "crps" not in results:
+        return
+    per_task = (
+        results.groupby(["task_id", "query_type", "method", "n_samples"])[
+            ["crps", "reference_crps"]
+        ]
+        .mean()
+        .reset_index()
+    )
+    per_task["crps_ratio"] = per_task["crps"] / per_task["reference_crps"].replace(
+        0, np.nan
+    )
+    table = (
+        per_task.groupby(["method", "query_type", "n_samples"])
+        .agg(
+            n_tasks=("task_id", "size"),
+            median_crps_ratio=("crps_ratio", "median"),
+            mean_crps_ratio=("crps_ratio", "mean"),
+        )
+        .reset_index()
+    )
+    save_table(
+        table,
+        output / "tables" / "E6_crps",
+        caption="CRPS of the estimates with respect to the true values, relative to the CRPS of the reference posterior "
+        "(medians over the tasks; 1 is the CRPS of the reference).",
+    )
+
+
 def analyze_e7(results: pd.DataFrame, output: Path) -> None:
     """E7: classification with missing features per dataset, model and missing rate, and Friedman test on the log-loss"""
     columns = [
@@ -1151,6 +1191,8 @@ def analyze(experiment: str, input_dir: Path, epsilon: float) -> Path:
             analyze_e4(results, output)
         case "E5":
             analyze_e5(results, output)
+        case "E6":
+            analyze_e6(results, output, epsilon)
         case "E7":
             analyze_e7(results, output)
         case _:
@@ -1162,7 +1204,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("experiment", choices=["E1", "E2", "E3", "E4", "E5", "E7"])
+    parser.add_argument(
+        "experiment", choices=["E1", "E2", "E3", "E4", "E5", "E6", "E7"]
+    )
     parser.add_argument(
         "--quick", action="store_true", help="Analyze the results of a --quick run."
     )
