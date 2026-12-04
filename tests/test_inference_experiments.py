@@ -12,6 +12,7 @@ from scipy.stats import norm
 from src.bn import SemiParametricBayesianNetwork
 from src.experiments.inference.analysis import (
     analyze_comparison,
+    block_moves_table,
     holm_correction,
     task_summary,
     time_to_epsilon,
@@ -26,6 +27,8 @@ from src.experiments.inference.run import (
     grid_reference,
     kde_estimate,
     _load_network,
+    add_methods_unit,
+    merge_added_methods,
     lw_reference,
     mixture_estimate,
     _read_jsonl,
@@ -378,6 +381,31 @@ def test_continuous_unit(tmp_path: Path) -> None:
     assert info["network_source"] == str(tmp_path / "iris")
     reused_tasks = _read_jsonl(tmp_path / "reused" / "tasks.jsonl")
     assert [t["evidence"] for t in reused_tasks] == [t.evidence for t in tasks]
+
+    # Added methods run in shards on the finished unit, and their merge is idempotent,
+    added = UnitSpec(
+        **{
+            **asdict(unit),
+            "extra": {
+                **unit.extra,
+                "add_methods": ["RBGS-noblock"],
+                "add_query_types": ["clg"],
+            },
+        }
+    )
+    n_rows = sum(add_methods_unit(added, tmp_path / "iris", (i, 2)) for i in range(2))
+    assert add_methods_unit(added, tmp_path / "iris", (0, 2)) == -1
+    assert merge_added_methods(added, tmp_path / "iris", 2)
+    assert merge_added_methods(added, tmp_path / "iris", 2)
+    merged = pd.read_csv(tmp_path / "iris" / "results.csv")
+    assert (merged["method"] == "RBGS-noblock").sum() == n_rows > 0
+    assert len(merged) == len(results) + n_rows
+    noblock = merged[merged["method"] == "RBGS-noblock"]
+    assert set(noblock["query_type"]) == {"clg"}
+    assert noblock["mean_block_acceptance_rate"].isna().all()
+    merged["error"] = merged["err_mean"]
+    block_moves_table(merged, tmp_path / "analysis")
+    assert (tmp_path / "analysis" / "tables" / "E6_block_moves.csv").exists()
 
 
 def test_analyze_comparison(tmp_path: Path) -> None:

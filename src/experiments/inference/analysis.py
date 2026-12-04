@@ -21,7 +21,8 @@ Tables (``tables/<name>.csv`` and ``.tex``):
       per factor level and method) and ``E5_slopes`` (log-log slope of b versus each numeric factor).
     - E6: the tables of E2 (``E6_task_summary``, ``E6_paired_tests``, ``E6_time_to_epsilon``, ``E6_diagnostics``) on the
       continuous queries of the SPBN classifiers learned from real data, with the units (dataset and classifier) as the
-      paired observations, and ``E6_crps`` (ratio of the CRPS of the estimates with respect to the true values to the
+      paired observations, ``E6_block_moves`` and ``E6_block_moves_tests`` (ablation of the block moves of RBGS, if
+      ``run.py --stage add_methods --add_methods RBGS-noblock`` ran), and ``E6_crps`` (ratio of the CRPS of the estimates with respect to the true values to the
       CRPS of the reference posterior, per method, query type and N).
     - E7: ``E7_classification`` (log-loss, Brier, accuracy, probability error and runtime per dataset, model, missing
       rate and method), ``E7_overall`` (the same per missing rate and method), and for the log-loss and the probability
@@ -67,7 +68,16 @@ LIBRARY_ROOT_PATH = Path(__file__).resolve().parents[3]
 RESULT_PATH = LIBRARY_ROOT_PATH / "data" / "results" / "inference"
 # Each Rao-Blackwellized method and its non-Rao-Blackwellized counterpart (hypotheses H1 and H2)
 PAIRS = [("LW", "RBLW"), ("GS", "RBGS")]
-METHOD_COLORS = {"LW": "#1976D2", "RBLW": "#FFB300", "GS": "#388E3C", "RBGS": "#D81B60"}
+METHOD_COLORS = {
+    "LW": "#1976D2",
+    "RBLW": "#FFB300",
+    "GS": "#388E3C",
+    "RBGS": "#D81B60",
+    "RBGS-noblock": "#7B1FA2",
+}
+# Ablation of the block moves in E6 (``run.py --stage add_methods``): the RB effect without block moves, and the effect
+# of the block moves within RBGS,
+BLOCK_PAIRS = [("GS", "RBGS-noblock"), ("RBGS-noblock", "RBGS")]
 # Number of bootstrap samples for the confidence intervals of the median relative RMSE reduction and the time ratios
 N_BOOTSTRAP = 2000
 # Number of budgets for the RMSE curves at common wall-clock times
@@ -300,13 +310,15 @@ def paired_comparison(baseline: np.ndarray, proposed: np.ndarray) -> dict:
 
 
 def pair_tests(
-    summary: pd.DataFrame, budgets: dict[tuple, pd.DataFrame]
+    summary: pd.DataFrame,
+    budgets: dict[tuple, pd.DataFrame],
+    pairs: list[tuple[str, str]] | None = None,
 ) -> pd.DataFrame:
     """Paired comparisons of every pair, query type and sample size (equal N) or budget (equal time), Holm-corrected
     together. The RMSEs of the tasks of each unit (network or dataset) are summarized by their median, and the units are
     the paired observations."""
     rows = []
-    for baseline, proposed in PAIRS:
+    for baseline, proposed in pairs or PAIRS:
         for query_type, by_type in summary.groupby("query_type"):
             wide = by_type.pivot_table(
                 index=["task_id", "n_samples"], columns="method", values="rmse"
@@ -1068,13 +1080,56 @@ def _friedman_and_cd(
     plt.close("all")
 
 
+def block_moves_table(results: pd.DataFrame, output: Path) -> None:
+    """Ablation of the block moves in E6: paired tests of GS vs RBGS without block moves (the effect of
+    Rao-Blackwellization alone) and of RBGS without vs with block moves (the effect of the block moves), at equal N and
+    equal time, plus the median and mean RMSE, the tasks with an RMSE above ``LARGE_RMSE`` and the runtime per method
+    at the largest common budget of GS and RBGS-noblock (the median hides the tasks where the chains get stuck).
+    """
+    gibbs = results[results["method"].isin(["GS", "RBGS", "RBGS-noblock"])]
+    tasks = set(gibbs.loc[gibbs["method"] == "RBGS-noblock", "task_id"])
+    summary = task_summary(gibbs[gibbs["task_id"].isin(tasks)])
+    budgets = {pair: rmse_at_budgets(summary, pair) for pair in BLOCK_PAIRS}
+    tests = pair_tests(summary, budgets, BLOCK_PAIRS)
+    if len(tests):
+        save_table(
+            tests,
+            output / "tables" / "E6_block_moves_tests",
+            caption="Ablation of the block moves: RBGS without block moves versus GS (Rao--Blackwellization alone), "
+            "and RBGS versus RBGS without block moves (block moves).",
+        )
+    largest = summary["n_samples"].max()
+    at_n = summary[summary["n_samples"] == largest]
+    table = (
+        at_n.groupby(["method", "query_type"])
+        .agg(
+            n_tasks=("rmse", "size"),
+            median_rmse=("rmse", "median"),
+            mean_rmse=("rmse", "mean"),
+            n_tasks_large_rmse=("rmse", lambda r: int((r > LARGE_RMSE).sum())),
+            median_runtime=("runtime", "median"),
+        )
+        .reset_index()
+    )
+    table.insert(2, "n_samples", largest)
+    save_table(
+        table,
+        output / "tables" / "E6_block_moves",
+        caption=f"Gibbs samplers with $M = {largest}$ on the tasks of the block-move ablation: median and mean RMSE, "
+        f"tasks with an RMSE above {LARGE_RMSE}, and median runtime.",
+    )
+
+
 def analyze_e6(results: pd.DataFrame, output: Path, epsilon: float) -> None:
     """E6: the comparison of E2 on the continuous queries of real-data classifiers, and the CRPS with respect to the true
     values. The CRPS is in the units of each feature, so it is reported as its ratio to the CRPS of the reference
     posterior, which is 1 for an exact estimate."""
+    main = results[results["method"].isin(["LW", "RBLW", "GS", "RBGS"])]
     analyze_comparison(
-        results, output, epsilon, "E6", "E6: continuous queries on real-data SPBNs"
+        main, output, epsilon, "E6", "E6: continuous queries on real-data SPBNs"
     )
+    if (results["method"] == "RBGS-noblock").any():
+        block_moves_table(results, output)
     if "crps" not in results:
         return
     per_task = (

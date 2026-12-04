@@ -2082,6 +2082,37 @@ def _finish_runs(
     (unit_path / "done").touch()
 
 
+def _task_base(unit: UnitSpec, task: Task, reference: Reference, info: dict) -> dict:
+    """Columns that every result row of a task shares (unit, task, reference and network descriptors).
+
+    Args:
+        unit: The unit.
+        task: The task.
+        reference: Its reference posterior.
+        info: The network description (``network.json``).
+
+    Returns:
+        dict: The shared columns.
+    """
+    return {
+        "unit_id": unit.unit_id,
+        "task_id": task.task_id,
+        "query": task.query,
+        "query_type": task.query_type,
+        "reference_method": reference.method,
+        # Near-certain discrete tasks (above NEAR_CERTAIN_PROBABILITY) are reported apart by the analysis
+        "reference_max_probability": (
+            max(reference.probabilities.values()) if reference.probabilities else np.nan
+        ),
+        **unit.factors,
+        **task.factors,
+        **{
+            key: info[key]
+            for key in ["n_nodes", "n_rb", "frac_rb", "n_delta", "mean_ckde_size"]
+        },
+    }
+
+
 def run_unit(
     unit: UnitSpec,
     unit_path: Path,
@@ -2138,25 +2169,7 @@ def run_unit(
         reference = references[task.task_id]
         if unit.reference != "none" and not reference.ok:
             continue
-        base = {
-            "unit_id": unit.unit_id,
-            "task_id": task.task_id,
-            "query": task.query,
-            "query_type": task.query_type,
-            "reference_method": reference.method,
-            # Near-certain discrete tasks (above NEAR_CERTAIN_PROBABILITY) are reported apart by the analysis
-            "reference_max_probability": (
-                max(reference.probabilities.values())
-                if reference.probabilities
-                else np.nan
-            ),
-            **unit.factors,
-            **task.factors,
-            **{
-                key: info[key]
-                for key in ["n_nodes", "n_rb", "frac_rb", "n_delta", "mean_ckde_size"]
-            },
-        }
+        base = _task_base(unit, task, reference, info)
         for method_name in unit.methods:
             if not _runs_on(method_name, device):
                 continue
@@ -2177,6 +2190,104 @@ def run_unit(
 
     _finish_runs(unit, unit_path, result_rows, device, shard)
     return len(result_rows)
+
+
+def add_methods_unit(
+    unit: UnitSpec, unit_path: Path, shard: tuple[int, int] | None = None
+) -> int:
+    """Runs extra methods (``unit.extra["add_methods"]``) on the tasks of a finished unit, e.g., the ablation of the block
+    moves of RBGS in E6, with the same repetition seeds as the original methods, so the comparisons stay paired.
+
+    The rows go to ``results_add_methods[_<index>of<count>].csv`` with the marker ``done_add_methods[_<index>of<count>]``;
+    ``merge_added_methods`` appends them to ``results.csv`` once every shard of the unit is done.
+
+    Args:
+        unit: The unit, with ``extra["add_methods"]`` and optionally ``extra["add_query_types"]`` (only tasks of these
+            query types are run).
+        unit_path: Its folder, which must have the ``done`` marker.
+        shard: (index, count) of the shard of the tasks, see ``run_unit``.
+
+    Returns:
+        int: Number of result rows (-1 if the shard was already done).
+
+    Raises:
+        RuntimeError: If the unit is not finished.
+    """
+    tag = "add_methods" + (f"_{shard[0]}of{shard[1]}" if shard else "")
+    if (unit_path / f"done_{tag}").exists():
+        return -1
+    if not (unit_path / "done").exists():
+        raise RuntimeError(
+            f"{unit.unit_id} is not finished, so no methods can be added."
+        )
+    methods = list(unit.extra["add_methods"])
+    query_types = unit.extra.get("add_query_types")
+    bn = _load_network(unit_path / "network.pkl")
+    info = json.loads((unit_path / "network.json").read_text())
+    tasks = [Task(**row) for row in _read_jsonl(unit_path / "tasks.jsonl")]
+    references = {
+        row.pop("task_id"): Reference(**row)
+        for row in _read_jsonl(unit_path / "references.jsonl")
+    }
+    sizes = ckde_sizes(bn)
+    gibbs_options = {**GIBBS_DEFAULTS, **unit.gibbs_options}
+    rows = []
+    for position, task in enumerate(tasks):
+        if shard is not None and position % shard[1] != shard[0]:
+            continue
+        reference = references[task.task_id]
+        if (unit.reference != "none" and not reference.ok) or (
+            query_types and task.query_type not in query_types
+        ):
+            continue
+        base = _task_base(unit, task, reference, info)
+        for method_name in methods:
+            family = METHODS[method_name]["method"]
+            for rep in range(unit.n_reps):
+                rows.extend(
+                    {**base, **row}
+                    for row in run_method(
+                        bn,
+                        task,
+                        method_name,
+                        list(unit.sample_sizes[family]),
+                        rep,
+                        reference,
+                        sizes,
+                        gibbs_options,
+                    )
+                )
+    pd.DataFrame(rows).to_csv(unit_path / f"results_{tag}.csv", index=False)
+    (unit_path / f"timing_{tag}.json").write_text(json.dumps(_timing_device()))
+    (unit_path / f"done_{tag}").touch()
+    return len(rows)
+
+
+def merge_added_methods(unit: UnitSpec, unit_path: Path, n_shards: int) -> bool:
+    """Appends the rows of ``add_methods_unit`` to ``results.csv`` once every shard of the unit is done, replacing any
+    earlier rows of the same methods, so a repeated merge is harmless.
+
+    Args:
+        unit: The unit.
+        unit_path: Its folder.
+        n_shards: Number of shards of ``add_methods_unit``.
+
+    Returns:
+        bool: Whether the rows were merged.
+    """
+    tags = (
+        [f"add_methods_{i}of{n_shards}" for i in range(n_shards)]
+        if n_shards > 1
+        else ["add_methods"]
+    )
+    if not all((unit_path / f"done_{tag}").exists() for tag in tags):
+        return False
+    added = _read_results([unit_path / f"results_{tag}.csv" for tag in tags])
+    results = pd.read_csv(unit_path / "results.csv", low_memory=False)
+    results = results[~results["method"].isin(unit.extra["add_methods"])]
+    merged = pd.concat([results, added], ignore_index=True)
+    _write_atomically(unit_path / "results.csv", merged.to_csv(index=False))
+    return True
 
 
 def run_unit_gpu(
@@ -3078,6 +3189,7 @@ STAGE_FUNCTIONS = {
     "runs_gpu": run_unit_gpu,
     "runs_cpu": run_unit_cpu,
     "recompute_references": recompute_classifier_references,
+    "add_methods": add_methods_unit,
 }
 
 
@@ -3194,13 +3306,14 @@ def _execute_stage(
             receiver.close()
             free_slots.append(slot)
             if result is None:
-                label = (
+                # NOTE: Not ``label``, which is the unit of the counts of every report,
+                job_label = (
                     unit.unit_id
                     if shard is None
                     else f"{unit.unit_id} [{shard[0] + 1}/{shard[1]}]"
                 )
                 result = (
-                    label,
+                    job_label,
                     0,
                     f"The process crashed (exit code {process.exitcode}); see the faulthandler traceback in the log.",
                 )
@@ -3274,6 +3387,39 @@ def run_experiment(experiment: str, args: argparse.Namespace) -> Path:
 
     gpus = args.gpus if args.gpus is not None else available_gpus()
     failures = []
+    if args.stage == "add_methods":
+        if not args.add_methods:
+            raise ValueError("--stage add_methods needs --add_methods.")
+        for unit in units:
+            unit.extra["add_methods"] = list(args.add_methods)
+            if args.add_query_types:
+                unit.extra["add_query_types"] = list(args.add_query_types)
+        finished = [u for u in units if u not in _pending("done")]
+        all_cores = (
+            sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else []
+        )
+        # The same cores as the CPU part of the timed stage, so the added runs are timed like the original ones,
+        cores = all_cores[args.max_workers : args.max_workers + args.cpu_workers]
+        n_shards = args.add_shards
+        print(
+            f"{experiment}: adding {args.add_methods} to {len(finished)} finished units, {n_shards} shards each."
+        )
+        failures += _execute_stage(
+            "add_methods",
+            finished,
+            output_path,
+            args.cpu_workers,
+            gpus,
+            None if args.no_pin or not cores else cores,
+            n_shards,
+        )
+        merged = sum(
+            merge_added_methods(
+                u, output_path / "units" / _safe_name(u.unit_id), n_shards
+            )
+            for u in finished
+        )
+        print(f"{experiment}: added methods merged in {merged}/{len(finished)} units.")
     if args.stage == "recompute_references":
         if experiment != "E7":
             raise ValueError("--stage recompute_references only applies to E7.")
@@ -3476,11 +3622,26 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--stage",
-        choices=["all", "references", "runs", "recompute_references"],
+        choices=["all", "references", "runs", "recompute_references", "add_methods"],
         default="all",
         help="'references' builds the networks, tasks and references (untimed); 'runs' runs and times the methods "
         "(computing the missing references first); 'all' runs both stages; 'recompute_references' (E7 only) recomputes "
-        "the references of the finished units and rescores their class probability errors.",
+        "the references of the finished units and rescores their class probability errors; 'add_methods' runs "
+        "--add_methods on the finished units (CPU workers) and appends them to their results.",
+    )
+    parser.add_argument(
+        "--add_methods", nargs="+", help="Methods of METHODS for --stage add_methods."
+    )
+    parser.add_argument(
+        "--add_query_types",
+        nargs="+",
+        help="Only run --add_methods on the tasks of these query types.",
+    )
+    parser.add_argument(
+        "--add_shards",
+        type=int,
+        default=4,
+        help="Shards of the tasks of each unit for --stage add_methods.",
     )
     parser.add_argument(
         "--max_workers",
