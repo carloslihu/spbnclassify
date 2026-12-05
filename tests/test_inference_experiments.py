@@ -452,7 +452,8 @@ def test_analyze_comparison(tmp_path: Path) -> None:
                     )
     results = pd.DataFrame(rows)
     results["error"] = results["err_mean"]
-    analyze_comparison(results, tmp_path, 0.01, "test", "test")
+    analyze_comparison(results, tmp_path, 0.01, "test")
+    assert (tmp_path / "figures" / "test_time_ratios.pdf").exists()
     tests = pd.read_csv(tmp_path / "tables" / "test_paired_tests.csv")
     equal_n = tests[tests["comparison"] == "equal N"]
     assert np.all(equal_n["median_reduction"].between(0.3, 0.7))
@@ -700,7 +701,7 @@ def test_primary_endpoint_and_near_certain(tmp_path: Path) -> None:
     results["error"] = np.where(
         results["query_type"] == "discrete", results["prob_error"], results["err_mean"]
     )
-    analyze_comparison(results, tmp_path, 0.01, "test", "test")
+    analyze_comparison(results, tmp_path, 0.01, "test")
     tests = pd.read_csv(tmp_path / "tables" / "test_paired_tests.csv")
     primary = tests[tests["endpoint"] == "primary"]
     assert (

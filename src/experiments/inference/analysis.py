@@ -31,10 +31,12 @@ Tables (``tables/<name>.csv`` and ``.tex``):
 
 Figures (``figures/<name>.png`` and ``.pdf``):
     - ``E1_rmse_vs_n``, ``E2_rmse_vs_n``, ``E2_rmse_vs_time`` (and the same for E6) and ``E4_<ablation>_rmse_vs_n``: median RMSE over the
-      tasks (with IQR band) versus N or runtime, on log-log axes.
+      tasks (with IQR band) versus N or runtime, on log-log axes; ``E2_time_ratios`` (and E6): box plots of the per-task
+      t_epsilon ratios RB/baseline per query type.
     - ``E3_regimes``: relative RMSE reduction (top) and n_eff / N (bottom) versus each factor.
     - ``E5_time_per_sample``: time per sample versus each factor.
-    - ``E7_missing_rate``: metrics versus the missing rate; ``E7_<metric>_cd_diagram.png``: critical difference diagram.
+    - ``E7_missing_rate``: class posterior error, Brier score and accuracy versus the missing rate;
+      ``E7_<metric>_cd_diagram`` (PNG and PDF): critical difference diagram.
 
 Usage (from the library root):
     python -m src.experiments.inference.analysis E2 [--quick] [--epsilon 0.02]
@@ -74,7 +76,29 @@ METHOD_COLORS = {
     "GS": "#388E3C",
     "RBGS": "#D81B60",
     "RBGS-noblock": "#7B1FA2",
+    "MeanImpute": "#757575",
+    "kNNImpute": "#00897B",
 }
+# Names of the methods and query types in the figures, as in the paper,
+METHOD_NAMES = {
+    "LW": "LW",
+    "RBLW": "RB-LW",
+    "GS": "GS",
+    "RBGS": "RB-GS",
+    "RBGS-noblock": "RB-GS without block moves",
+    "MeanImpute": "Mean imputation",
+    "kNNImpute": "kNN imputation",
+}
+QUERY_TYPE_NAMES = {
+    "clg": r"CLG query in $\mathbf{R}$",
+    "s_continuous": r"Continuous query in $\mathbf{S}$",
+    "discrete": "Discrete query",
+}
+# Order of the methods in the legends,
+METHOD_ORDER = list(METHOD_NAMES)
+# Minimum fraction of the tasks whose runtime range covers a budget for the median RMSE at that budget to be plotted;
+# beyond it the median would only reflect the few fastest or slowest tasks,
+MIN_TASK_COVERAGE = 0.5
 # Ablation of the block moves in E6 (``run.py --stage add_methods``): the RB effect without block moves, and the effect
 # of the block moves within RBGS,
 BLOCK_PAIRS = [("GS", "RBGS-noblock"), ("RBGS-noblock", "RBGS")]
@@ -422,17 +446,54 @@ def save_figure(fig: matplotlib.figure.Figure, path: Path) -> None:
     plt.close(fig)
 
 
-def plot_error_curves(summary: pd.DataFrame, x: str, path: Path, title: str) -> None:
+def _method_sort_key(method: str) -> int:
+    """Position of a method in the legends (``METHOD_ORDER``), unknown methods last."""
+    return METHOD_ORDER.index(method) if method in METHOD_ORDER else len(METHOD_ORDER)
+
+
+def _shared_legend(fig: matplotlib.figure.Figure, axes: np.ndarray) -> None:
+    """One legend below the panels with the methods of all of them, in ``METHOD_ORDER``."""
+    handles = {}
+    for ax in np.ravel(axes):
+        for handle, label in zip(*ax.get_legend_handles_labels()):
+            handles.setdefault(label, handle)
+    labels = sorted(
+        handles,
+        key=lambda name: _method_sort_key(
+            next((m for m, n in METHOD_NAMES.items() if n == name), name)
+        ),
+    )
+    fig.legend(
+        [handles[label] for label in labels],
+        labels,
+        loc="lower center",
+        ncol=len(labels),
+        frameon=False,
+        bbox_to_anchor=(0.5, -0.02),
+    )
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+
+
+def plot_error_curves(summary: pd.DataFrame, x: str, path: Path) -> None:
     """Median over tasks (with the interquartile range) of the RMSE versus ``x`` ("n_samples" or "runtime") per query type
-    and method. For runtime, the curves of each task are interpolated on common budgets before taking the median.
+    and method.
+
+    For runtime, the curve of each task is interpolated in log-log scale on common budgets, and the median is only drawn
+    at the budgets covered by at least ``MIN_TASK_COVERAGE`` of the tasks.
+
+    Args:
+        summary: RMSE per task, method and number of samples (``task_summary``).
+        x: "n_samples" or "runtime".
+        path: Path of the figure, without suffix.
     """
     query_types = sorted(summary["query_type"].unique())
     fig, axes = plt.subplots(
-        1, len(query_types), figsize=(4.5 * len(query_types), 3.6), squeeze=False
+        1, len(query_types), figsize=(2.4 * len(query_types) + 0.4, 2.6), squeeze=False
     )
     for ax, query_type in zip(axes[0], query_types):
         by_type = summary[summary["query_type"] == query_type]
-        for method, group in by_type.groupby("method"):
+        for method in sorted(by_type["method"].unique(), key=_method_sort_key):
+            group = by_type[by_type["method"] == method]
             if x == "n_samples":
                 stats = (
                     group.groupby("n_samples")["rmse"]
@@ -444,7 +505,7 @@ def plot_error_curves(summary: pd.DataFrame, x: str, path: Path, title: str) -> 
                 lo, hi = group["runtime"].min(), group["runtime"].max()
                 if not hi > lo:
                     continue
-                xs = np.geomspace(lo, hi, 30)
+                xs = np.geomspace(lo, hi, 40)
                 curves = np.array(
                     [
                         _loglog_interpolate(
@@ -453,31 +514,89 @@ def plot_error_curves(summary: pd.DataFrame, x: str, path: Path, title: str) -> 
                         for _, task in group.groupby("task_id")
                     ]
                 )
+                coverage = np.mean(~np.isnan(curves), axis=0)
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore", RuntimeWarning)
                     stats = pd.DataFrame(
                         np.nanquantile(curves, [0.25, 0.5, 0.75], axis=0).T,
                         columns=[0.25, 0.5, 0.75],
                     )
+                stats[coverage < MIN_TASK_COVERAGE] = np.nan
             color = METHOD_COLORS.get(method)
             ax.plot(
                 xs,
                 stats[0.5],
                 marker="o" if x == "n_samples" else None,
-                label=method,
+                markersize=3,
+                linewidth=1.2,
+                label=METHOD_NAMES.get(method, method),
                 color=color,
             )
-            ax.fill_between(xs, stats[0.25], stats[0.75], alpha=0.2, color=color)
+            ax.fill_between(xs, stats[0.25], stats[0.75], alpha=0.15, color=color)
         ax.set_xscale("log")
         ax.set_yscale("log")
-        ax.set_xlabel(
-            "Number of samples $N$" if x == "n_samples" else "Wall-clock time (s)"
+        ax.set_xlabel("Number of samples $M$" if x == "n_samples" else "Runtime (s)")
+        ax.set_title(QUERY_TYPE_NAMES.get(query_type, query_type), fontsize=9)
+        ax.grid(True, which="major", alpha=0.3)
+    axes[0][0].set_ylabel("RMSE")
+    _shared_legend(fig, axes)
+    save_figure(fig, path)
+
+
+def plot_time_ratios(ratios: pd.DataFrame, epsilon: float, path: Path) -> None:
+    """Distribution over the tasks of the ratio of the times that each Rao--Blackwellized method and its counterpart need
+    to reach an RMSE of ``epsilon``, per query type.
+
+    Ratios of 0 or infinity (only one method reaches ``epsilon``) are left out of the boxes.
+
+    Args:
+        ratios: One row per pair, query type and task, with the column "ratio" (``time_ratios``).
+        epsilon: Target RMSE.
+        path: Path of the figure, without suffix.
+    """
+    query_types = sorted(ratios["query_type"].unique())
+    pairs = [f"{proposed} vs {baseline}" for baseline, proposed in PAIRS]
+    fig, ax = plt.subplots(figsize=(4.8, 2.6))
+    width = 0.35
+    for k, (pair, (baseline, proposed)) in enumerate(zip(pairs, PAIRS)):
+        data, positions = [], []
+        for i, query_type in enumerate(query_types):
+            values = ratios.loc[
+                (ratios["pair"] == pair) & (ratios["query_type"] == query_type), "ratio"
+            ].to_numpy(dtype=float)
+            values = values[np.isfinite(values) & (values > 0)]
+            if len(values):
+                data.append(values)
+                positions.append(i + (k - 0.5) * width)
+        if not data:
+            continue
+        boxes = ax.boxplot(
+            data,
+            positions=positions,
+            widths=width * 0.85,
+            patch_artist=True,
+            showfliers=True,
+            flierprops={"markersize": 2},
+            medianprops={"color": "black"},
         )
-        ax.set_ylabel("RMSE")
-        ax.set_title(f"{query_type} query")
-        ax.grid(True, which="both", alpha=0.3)
-        ax.legend(fontsize=8)
-    fig.suptitle(title)
+        for box in boxes["boxes"]:
+            box.set_facecolor(METHOD_COLORS[proposed])
+            box.set_alpha(0.7)
+        ax.plot(
+            [],
+            [],
+            color=METHOD_COLORS[proposed],
+            linewidth=6,
+            alpha=0.7,
+            label=f"{METHOD_NAMES[proposed]} / {METHOD_NAMES[baseline]}",
+        )
+    ax.axhline(1.0, color="gray", linestyle="--", linewidth=0.8)
+    ax.set_yscale("log")
+    ax.set_xticks(range(len(query_types)))
+    ax.set_xticklabels([QUERY_TYPE_NAMES.get(q, q) for q in query_types], fontsize=8)
+    ax.set_ylabel(f"Time ratio to RMSE $\\leq {epsilon}$")
+    ax.grid(True, axis="y", which="major", alpha=0.3)
+    ax.legend(fontsize=8, frameon=False)
     fig.tight_layout()
     save_figure(fig, path)
 
@@ -500,19 +619,15 @@ def load_results(experiment_path: Path) -> pd.DataFrame:
 
 # region Experiment analyses
 def analyze_comparison(
-    results: pd.DataFrame, output: Path, epsilon: float, prefix: str, title: str
+    results: pd.DataFrame, output: Path, epsilon: float, prefix: str
 ) -> pd.DataFrame:
     """E2 (and every comparison of the pairs): error curves, tests at equal N and equal time, and t_epsilon ratios"""
     summary = task_summary(results)
     save_table(
         summary, output / "tables" / f"{prefix}_task_summary", float_format="%.4g"
     )
-    plot_error_curves(
-        summary, "n_samples", output / "figures" / f"{prefix}_rmse_vs_n", title
-    )
-    plot_error_curves(
-        summary, "runtime", output / "figures" / f"{prefix}_rmse_vs_time", title
-    )
+    plot_error_curves(summary, "n_samples", output / "figures" / f"{prefix}_rmse_vs_n")
+    plot_error_curves(summary, "runtime", output / "figures" / f"{prefix}_rmse_vs_time")
     budgets = {pair: rmse_at_budgets(summary, pair) for pair in PAIRS}
     tests = pair_tests(summary, budgets)
     if len(tests):
@@ -534,11 +649,12 @@ def analyze_comparison(
                 caption=f"Paired tests without the discrete tasks whose reference probability of the most probable "
                 f"category exceeds {NEAR_CERTAIN_PROBABILITY}.",
             )
-    rows = []
+    rows, task_ratios = [], []
     for baseline, proposed in PAIRS:
         for query_type, by_type in summary.groupby("query_type"):
             ratios = []
             for task_id, task in by_type.groupby("task_id"):
+                n_before = len(ratios)
                 curves = {m: task[task["method"] == m] for m in (baseline, proposed)}
                 if any(len(c) == 0 for c in curves.values()):
                     continue
@@ -553,6 +669,15 @@ def analyze_comparison(
                     ratios.append(0.0)
                 else:
                     ratios.append(t_prop / t_base)
+                if len(ratios) > n_before:
+                    task_ratios.append(
+                        {
+                            "pair": f"{proposed} vs {baseline}",
+                            "query_type": query_type,
+                            "task_id": task_id,
+                            "ratio": ratios[-1],
+                        }
+                    )
             ratios = np.asarray(ratios, dtype=float)
             finite = ratios[~np.isnan(ratios)]
             if len(ratios):
@@ -578,6 +703,11 @@ def analyze_comparison(
             pd.DataFrame(rows),
             output / "tables" / f"{prefix}_time_to_epsilon",
             caption=f"Ratio of the times needed to reach RMSE $\\leq {epsilon}$ (below 1 favors Rao--Blackwellization).",
+        )
+        plot_time_ratios(
+            pd.DataFrame(task_ratios),
+            epsilon,
+            output / "figures" / f"{prefix}_time_ratios",
         )
     diagnostics_table(summary, output, prefix)
     return summary
@@ -751,7 +881,6 @@ def analyze_e1(results: pd.DataFrame, output: Path) -> None:
         summary,
         "n_samples",
         output / "figures" / "E1_rmse_vs_n",
-        "E1: convergence to the reference",
     )
 
 
@@ -955,7 +1084,6 @@ def analyze_e4(results: pd.DataFrame, output: Path) -> None:
             group,
             "n_samples",
             output / "figures" / f"E4_{ablation}_rmse_vs_n",
-            f"E4: {ablation}",
         )
 
 
@@ -1057,6 +1185,7 @@ def _friedman_and_cd(
             f"{name}: not enough complete blocks ({matrix.shape[0]}) for the Friedman test."
         )
         return
+    matrix = matrix.rename(columns=lambda m: METHOD_NAMES.get(m, m))
     labels = {m: m for m in matrix.columns}
     ranking = get_ranking_matrix(
         matrix,
@@ -1076,6 +1205,10 @@ def _friedman_and_cd(
         lower_better=lower_better,
         friedman_stat=statistic,
         p_value=p_value,
+    )
+    # The diagram is saved as PNG only; the PDF is for the paper,
+    plt.gcf().savefig(
+        output / "figures" / f"{name}_cd_diagram.pdf", bbox_inches="tight"
     )
     plt.close("all")
 
@@ -1125,9 +1258,7 @@ def analyze_e6(results: pd.DataFrame, output: Path, epsilon: float) -> None:
     values. The CRPS is in the units of each feature, so it is reported as its ratio to the CRPS of the reference
     posterior, which is 1 for an exact estimate."""
     main = results[results["method"].isin(["LW", "RBLW", "GS", "RBGS"])]
-    analyze_comparison(
-        main, output, epsilon, "E6", "E6: continuous queries on real-data SPBNs"
-    )
+    analyze_comparison(main, output, epsilon, "E6")
     if (results["method"] == "RBGS-noblock").any():
         block_moves_table(results, output)
     if "crps" not in results:
@@ -1208,20 +1339,32 @@ def analyze_e7(results: pd.DataFrame, output: Path) -> None:
                 lower_better=lower_better,
             )
 
-    fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
-    for ax, metric in zip(axes, ["log_loss", "accuracy"]):
-        for method, group in overall.groupby("method"):
+    # The mean log-loss is dominated by the instances with p(true class) = 0 (clipped at 1e-12), so the figure shows the
+    # Brier score instead,
+    metrics = {
+        "prob_error": "Class posterior error",
+        "brier": "Brier score",
+        "accuracy": "Accuracy",
+    }
+    fig, axes = plt.subplots(1, len(metrics), figsize=(7.2, 2.6), squeeze=False)
+    for ax, (metric, label) in zip(axes[0], metrics.items()):
+        for method in sorted(overall["method"].unique(), key=_method_sort_key):
+            group = overall[overall["method"] == method]
             ax.plot(
                 group["missing_rate"],
                 group[metric],
                 marker="o",
-                label=method,
+                markersize=3,
+                linewidth=1.2,
+                label=METHOD_NAMES.get(method, method),
                 color=METHOD_COLORS.get(method),
             )
         ax.set_xlabel("Missing rate")
-        ax.set_ylabel(metric.replace("_", " "))
-        ax.legend(fontsize=7)
-    fig.tight_layout()
+        ax.set_title(label, fontsize=9)
+        ax.set_xticks(sorted(overall["missing_rate"].unique()))
+        ax.grid(True, alpha=0.3)
+    axes[0][0].set_yscale("log")
+    _shared_legend(fig, axes)
     save_figure(fig, output / "figures" / "E7_missing_rate")
 
 
@@ -1237,9 +1380,7 @@ def analyze(experiment: str, input_dir: Path, epsilon: float) -> Path:
         case "E1":
             analyze_e1(results, output)
         case "E2":
-            analyze_comparison(
-                results, output, epsilon, "E2", "E2: comparison at a fixed budget"
-            )
+            analyze_comparison(results, output, epsilon, "E2")
         case "E3":
             analyze_e3(results, output)
         case "E4":
