@@ -18,29 +18,29 @@ from src.experiments.inference.analysis import (
     time_to_epsilon,
 )
 from src.experiments.inference.run import (
+    EvidenceSpec,
+    SyntheticConfig,
+    Task,
+    UnitSpec,
+    _load_network,
+    _read_jsonl,
+    add_methods_unit,
     checked_reference,
     crps_on_grid,
-    EvidenceSpec,
     gaussian_reference,
     generate_synthetic_spbn,
     generate_tasks,
     grid_reference,
     kde_estimate,
-    _load_network,
-    add_methods_unit,
-    merge_added_methods,
     lw_reference,
+    merge_added_methods,
     mixture_estimate,
-    _read_jsonl,
     recompute_classifier_references,
     references_agree,
     repair_reference_checks,
     run_unit,
     stratified_class_reference,
     stratified_continuous_reference,
-    SyntheticConfig,
-    Task,
-    UnitSpec,
 )
 
 SEED = 0
@@ -402,6 +402,28 @@ def test_continuous_unit(tmp_path: Path) -> None:
     assert len(merged) == len(results) + n_rows
     noblock = merged[merged["method"] == "RBGS-noblock"]
     assert set(noblock["query_type"]) == {"clg"}
+    # Rerunning an existing method on one query type keeps its rows of the others,
+    rerun = UnitSpec(
+        **{
+            **asdict(unit),
+            "extra": {
+                **unit.extra,
+                "add_methods": ["GS"],
+                "add_query_types": ["clg"],
+            },
+        }
+    )
+    for name in ["done_add_methods_0of2", "done_add_methods_1of2"]:
+        (tmp_path / "iris" / name).unlink()
+    for i in range(2):
+        add_methods_unit(rerun, tmp_path / "iris", (i, 2))
+    assert merge_added_methods(rerun, tmp_path / "iris", 2)
+    rerun_results = pd.read_csv(tmp_path / "iris" / "results.csv")
+    assert len(rerun_results) == len(merged)
+    assert (
+        rerun_results.groupby(["method", "query_type"]).size()
+        == merged.groupby(["method", "query_type"]).size()
+    ).all()
     assert noblock["mean_block_acceptance_rate"].isna().all()
     merged["error"] = merged["err_mean"]
     block_moves_table(merged, tmp_path / "analysis")

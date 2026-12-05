@@ -2265,7 +2265,8 @@ def add_methods_unit(
 
 def merge_added_methods(unit: UnitSpec, unit_path: Path, n_shards: int) -> bool:
     """Appends the rows of ``add_methods_unit`` to ``results.csv`` once every shard of the unit is done, replacing any
-    earlier rows of the same methods, so a repeated merge is harmless.
+    earlier rows of the same methods (and query types, with ``extra["add_query_types"]``), so a repeated merge is
+    harmless and an existing method can be rerun, e.g., to time it in the same session as the added ones.
 
     Args:
         unit: The unit.
@@ -2284,7 +2285,12 @@ def merge_added_methods(unit: UnitSpec, unit_path: Path, n_shards: int) -> bool:
         return False
     added = _read_results([unit_path / f"results_{tag}.csv" for tag in tags])
     results = pd.read_csv(unit_path / "results.csv", low_memory=False)
-    results = results[~results["method"].isin(unit.extra["add_methods"])]
+    replaced = results["method"].isin(unit.extra["add_methods"])
+    if unit.extra.get("add_query_types"):
+        # Only the rows of the query types that were rerun are replaced (e.g., a rerun of GS on one query type keeps its
+        # rows of the others),
+        replaced &= results["query_type"].isin(unit.extra["add_query_types"])
+    results = results[~replaced]
     merged = pd.concat([results, added], ignore_index=True)
     _write_atomically(unit_path / "results.csv", merged.to_csv(index=False))
     return True
