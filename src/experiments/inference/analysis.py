@@ -25,8 +25,10 @@ Tables (``tables/<name>.csv`` and ``.tex``):
       ``run.py --stage add_methods --add_methods RBGS-noblock`` ran), and ``E6_crps`` (ratio of the CRPS of the estimates with respect to the true values to the
       CRPS of the reference posterior, per method, query type and N).
     - E7: ``E7_classification`` (log-loss, Brier, accuracy, probability error and runtime per dataset, model, missing
-      rate and method), ``E7_overall`` (the same per missing rate and method), and for the log-loss and the probability
-      error ``E7_<metric>_ranking.csv`` and ``E7_<metric>_friedman.csv`` (ranks and Friedman test with the datasets as
+      rate and method), ``E7_overall`` (the same per missing rate and method), ``E7_per_dataset`` (class posterior
+      error and clipped log-loss per dataset and method), ``E7_log_loss_summary`` (fraction of runs whose true class
+      gets probability zero, and mean and median log-loss with the 1e-12 floor and clipped at ``LOG_LOSS_FLOOR``), and
+      for the log-loss, the clipped log-loss and the probability error ``E7_<metric>_ranking.csv`` and ``E7_<metric>_friedman.csv`` (ranks and Friedman test with the datasets as
       blocks), overall and per missing rate (``E7_<metric>_rate<r>``).
 
 Figures (``figures/<name>.png`` and ``.pdf``):
@@ -94,6 +96,16 @@ QUERY_TYPE_NAMES = {
     "s_continuous": r"Continuous query in $\mathbf{S}$",
     "discrete": "Discrete query",
 }
+# Names of the factors of E3 and E5 in the figures,
+FACTOR_NAMES = {
+    "frac_clg": r"Fraction of CLG variables $|\mathbf{R}| / n$",
+    "location": "Location of the evidence",
+    "n_discrete_parents_R": r"Configurations $\delta$",
+    "n_rb_ancestors": "Unobserved CLG ancestors $k$",
+    "rarity": "Prior tail quantile $q$",
+    "n_nodes": "Number of variables $n$",
+    "n_train": "Training instances $N$",
+}
 # Order of the methods in the legends,
 METHOD_ORDER = list(METHOD_NAMES)
 # Minimum fraction of the tasks whose runtime range covers a budget for the median RMSE at that budget to be plotted;
@@ -121,6 +133,12 @@ REGIME_BASE_LEVELS = {
 EXACT_TOLERANCE = 1e-5
 # RMSE above which a task counts as failed in the E4 tables
 LARGE_RMSE = 0.05
+# Floor of the probability of the true class in the clipped log-loss of E7. run.py clips it at 1e-12, so an instance whose
+# true class gets probability zero costs 27.6 and dominates the mean. With M = 1000 samples, a probability below 1 / M
+# is not resolved by a sampler, so the clipped log-loss uses 1e-3 (a loss of at most 6.9 per instance),
+LOG_LOSS_FLOOR = 1e-3
+# Loss of an instance at the 1e-12 floor of run.py,
+ZERO_PROBABILITY_LOSS = -np.log(1e-12)
 # R-hat threshold of converged chains
 MAX_RHAT = 1.01
 
@@ -989,48 +1007,123 @@ def analyze_e3(results: pd.DataFrame, output: Path) -> None:
         caption="Relative RMSE reduction per regime factor.",
     )
 
-    table = _sort_levels(table)
+    plot_regimes(_sort_levels(table), output / "figures" / "E3_regimes")
+
+
+def _level_labels(factor: str, levels: pd.Series) -> list[str]:
+    """Tick labels of the levels of a factor: the number of configurations 4^m of m discrete parents of R, the set of the
+    evidence location, and the level itself otherwise."""
+    if factor == "n_discrete_parents_R":
+        return [str(4 ** int(float(level))) for level in levels]
+    if factor == "location":
+        labels = {"S": r"$\mathbf{S}$", "R": r"$\mathbf{R}$"}
+        return [labels.get(str(level), str(level)) for level in levels]
+    return [f"{float(level):g}" for level in levels]
+
+
+def plot_regimes(table: pd.DataFrame, path: Path) -> None:
+    """Relative RMSE reduction of each pair (top) and n_eff / M of LW and RBLW (bottom) versus the levels of each factor.
+
+    The solid lines are the reductions at equal time (largest common budget, with the bootstrap CI), and the dashed lines
+    the reductions at an equal number of samples.
+
+    Args:
+        table: Rows of ``E3_regimes`` sorted by factor and level (``_sort_levels``).
+        path: Path of the figure, without suffix.
+    """
     factors = list(dict.fromkeys(table["factor"]))
-    # First row: relative RMSE reduction of both pairs; second row: n_eff / N of LW and RBLW
     fig, axes = plt.subplots(
-        2, len(factors), figsize=(3.4 * len(factors), 6.2), squeeze=False
+        2,
+        len(factors),
+        figsize=(2.3 * len(factors), 4.4),
+        squeeze=False,
+        sharex="col",
     )
-    for ax, factor in zip(axes[1], factors):
-        by_factor = table[(table["factor"] == factor) & (table["pair"] == "RBLW vs LW")]
-        for method in ["LW", "RBLW"]:
-            column = f"neff_frac_{method}"
-            if column in by_factor:
-                ax.plot(
-                    by_factor["level"],
-                    by_factor[column],
-                    marker="o",
-                    label=method,
-                    color=METHOD_COLORS.get(method),
-                )
-        ax.set_yscale("log")
-        ax.set_xlabel(factor)
-        ax.set_ylabel("$n_{\\mathrm{eff}} / N$")
-        ax.legend(fontsize=7)
-    for ax, factor in zip(axes[0], factors):
+    for column, factor in enumerate(factors):
         by_factor = table[table["factor"] == factor]
-        for pair, group in by_factor.groupby("pair"):
-            ax.errorbar(
-                group["level"],
-                group["equal_N_median_reduction"],
-                yerr=[
-                    group["equal_N_median_reduction"] - group["equal_N_ci_low"],
-                    group["equal_N_ci_high"] - group["equal_N_median_reduction"],
-                ],
-                marker="o",
-                capsize=3,
-                label=pair,
+        levels = list(dict.fromkeys(by_factor["level"]))
+        if factor == "rarity":
+            # From the base (q = 0.5) to the rarest evidence,
+            levels = levels[::-1]
+        positions = {level: i for i, level in enumerate(levels)}
+        ax = axes[0][column]
+        for baseline, proposed in PAIRS:
+            group = by_factor[by_factor["pair"] == f"{proposed} vs {baseline}"]
+            xs = group["level"].map(positions)
+            color = METHOD_COLORS[proposed]
+            name = f"{METHOD_NAMES[proposed]} vs {METHOD_NAMES[baseline]}"
+            if "equal_time_median_reduction" in group:
+                ax.errorbar(
+                    xs,
+                    group["equal_time_median_reduction"],
+                    yerr=[
+                        group["equal_time_median_reduction"]
+                        - group["equal_time_ci_low"],
+                        group["equal_time_ci_high"]
+                        - group["equal_time_median_reduction"],
+                    ],
+                    marker="o",
+                    markersize=3,
+                    linewidth=1.2,
+                    capsize=2,
+                    color=color,
+                    label=f"{name}, equal time",
+                )
+            order = np.argsort(xs.to_numpy())
+            ax.plot(
+                xs.to_numpy()[order],
+                group["equal_N_median_reduction"].to_numpy()[order],
+                marker="x",
+                markersize=3,
+                linewidth=1,
+                linestyle="--",
+                color=color,
+                label=f"{name}, equal $M$",
             )
         ax.axhline(0, color="gray", lw=0.8)
-        ax.set_xlabel(factor)
-        ax.set_ylabel("Relative RMSE reduction")
-        ax.legend(fontsize=7)
-    fig.tight_layout()
-    save_figure(fig, output / "figures" / "E3_regimes")
+        ax.set_ylim(-1.15, 1.05)
+        ax.grid(True, axis="y", alpha=0.3)
+        ax = axes[1][column]
+        group = by_factor[by_factor["pair"] == "RBLW vs LW"]
+        xs = group["level"].map(positions).to_numpy()
+        order = np.argsort(xs)
+        for method in ["LW", "RBLW"]:
+            if f"neff_frac_{method}" in group:
+                ax.plot(
+                    xs[order],
+                    group[f"neff_frac_{method}"].to_numpy()[order],
+                    marker="o",
+                    markersize=3,
+                    linewidth=1.2,
+                    label=METHOD_NAMES[method],
+                    color=METHOD_COLORS[method],
+                )
+        ax.set_yscale("log")
+        ax.grid(True, axis="y", alpha=0.3)
+        ax.set_xticks(range(len(levels)))
+        ax.set_xticklabels(_level_labels(factor, pd.Series(levels)))
+        ax.set_xlabel(FACTOR_NAMES.get(factor, factor), fontsize=8)
+    axes[0][0].set_ylabel("Relative RMSE reduction")
+    axes[1][0].set_ylabel(r"$n_{\mathrm{eff}} / M$")
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    fig.legend(
+        *axes[0][0].get_legend_handles_labels(),
+        loc="lower center",
+        ncol=4,
+        frameon=False,
+        fontsize=8,
+        bbox_to_anchor=(0.5, 0.035),
+    )
+    fig.legend(
+        *axes[1][0].get_legend_handles_labels(),
+        loc="lower center",
+        ncol=2,
+        frameon=False,
+        fontsize=8,
+        bbox_to_anchor=(0.5, -0.01),
+        title=None,
+    )
+    save_figure(fig, path)
 
 
 def analyze_e4(results: pd.DataFrame, output: Path) -> None:
@@ -1153,25 +1246,42 @@ def analyze_e5(results: pd.DataFrame, output: Path) -> None:
             output / "tables" / "E5_slopes",
             caption="Log-log slope of the time per sample versus each factor.",
         )
-    factors = list(dict.fromkeys(table["factor"]))
+    factors = [f for f in FACTOR_NAMES if f in set(table["factor"])]
     fig, axes = plt.subplots(
-        1, len(factors), figsize=(3.4 * len(factors), 3.2), squeeze=False
+        1, len(factors), figsize=(1.8 * len(factors), 2.5), squeeze=False, sharey=True
     )
     for ax, factor in zip(axes[0], factors):
-        for method, group in table[table["factor"] == factor].groupby("method"):
-            levels = pd.to_numeric(group["level"], errors="coerce")
+        by_factor = table[table["factor"] == factor]
+        # The ticks are the levels of the factor over all the methods.
+        ticks = np.unique(pd.to_numeric(by_factor["level"], errors="coerce").to_numpy())
+        if factor == "n_discrete_parents_R":
+            ticks = 4.0**ticks
+        for method in sorted(by_factor["method"].unique(), key=_method_sort_key):
+            group = by_factor[by_factor["method"] == method]
+            levels = pd.to_numeric(group["level"], errors="coerce").to_numpy()
+            if factor == "n_discrete_parents_R":
+                levels = 4.0**levels
+            order = np.argsort(levels)
             ax.plot(
-                levels,
-                group["time_per_sample"],
+                levels[order],
+                group["time_per_sample"].to_numpy()[order],
                 marker="o",
-                label=method,
+                markersize=3,
+                linewidth=1.2,
+                label=METHOD_NAMES.get(method, method),
                 color=METHOD_COLORS.get(method),
             )
         ax.set_yscale("log")
-        ax.set_xlabel(factor)
-        ax.set_ylabel("Time per sample (s)")
-        ax.legend(fontsize=7)
-    fig.tight_layout()
+        if factor != "frac_clg":
+            ax.set_xscale("log")
+        ax.set_xticks(ticks)
+        ax.set_xticklabels([f"{tick:g}" for tick in ticks], fontsize=8)
+        ax.minorticks_off()
+        ax.set_yscale("log")
+        ax.set_xlabel(FACTOR_NAMES.get(factor, factor), fontsize=8)
+        ax.grid(True, which="major", alpha=0.3)
+    axes[0][0].set_ylabel("Time per sample (s)")
+    _shared_legend(fig, axes)
     save_figure(fig, output / "figures" / "E5_time_per_sample")
 
 
@@ -1291,12 +1401,54 @@ def analyze_e6(results: pd.DataFrame, output: Path, epsilon: float) -> None:
 
 
 def analyze_e7(results: pd.DataFrame, output: Path) -> None:
-    """E7: classification with missing features per dataset, model and missing rate, and Friedman test on the log-loss"""
+    """E7: classification with missing features per dataset, model and missing rate, and Friedman tests on the log-loss,
+    the clipped log-loss (``LOG_LOSS_FLOOR``) and the class posterior error"""
+    results = results.copy()
+    if "log_loss" in results:
+        results["log_loss_clipped"] = np.minimum(
+            results["log_loss"], -np.log(LOG_LOSS_FLOOR)
+        )
+        results["zero_probability"] = (
+            results["log_loss"] >= ZERO_PROBABILITY_LOSS - 1e-9
+        ).astype(float)
     columns = [
         c
-        for c in ["log_loss", "brier", "correct", "prob_error", "runtime"]
+        for c in [
+            "log_loss",
+            "log_loss_clipped",
+            "zero_probability",
+            "brier",
+            "correct",
+            "prob_error",
+            "runtime",
+        ]
         if c in results
     ]
+    per_dataset = (
+        results.groupby(["dataset", "method"])[
+            [c for c in ["prob_error", "log_loss_clipped"] if c in results]
+        ]
+        .mean()
+        .reset_index()
+    )
+    save_table(
+        per_dataset,
+        output / "tables" / "E7_per_dataset",
+        caption="Class posterior error and clipped log-loss per dataset (means over classifiers, missing rates, test "
+        "instances and repetitions).",
+    )
+    if "zero_probability" in results:
+        save_table(
+            results.groupby("method")[
+                ["zero_probability", "log_loss", "log_loss_clipped"]
+            ]
+            .agg(["mean", "median"])
+            .pipe(lambda t: t.set_axis(["_".join(c) for c in t.columns], axis=1))
+            .reset_index(),
+            output / "tables" / "E7_log_loss_summary",
+            caption="Fraction of runs whose true class gets probability zero, and mean and median log-loss with the "
+            "1e-12 and the clipped floors.",
+        )
     table = (
         results.groupby(["dataset", "model", "missing_rate", "method"])[columns]
         .mean()
@@ -1321,7 +1473,11 @@ def analyze_e7(results: pd.DataFrame, output: Path) -> None:
     )
     # The blocks of the Friedman tests are the datasets: the classifiers and missing rates of a dataset share its data, so
     # they are averaged within the dataset instead of being counted as independent blocks
-    for metric, lower_better in [("log_loss", True), ("prob_error", True)]:
+    for metric, lower_better in [
+        ("log_loss", True),
+        ("log_loss_clipped", True),
+        ("prob_error", True),
+    ]:
         if metric not in results:
             continue
         matrix = results.pivot_table(
@@ -1340,13 +1496,17 @@ def analyze_e7(results: pd.DataFrame, output: Path) -> None:
             )
 
     # The mean log-loss is dominated by the instances with p(true class) = 0 (clipped at 1e-12), so the figure shows the
-    # Brier score instead,
+    # clipped log-loss and the Brier score instead,
     metrics = {
         "prob_error": "Class posterior error",
+        "log_loss_clipped": "Clipped log-loss",
         "brier": "Brier score",
         "accuracy": "Accuracy",
     }
-    fig, axes = plt.subplots(1, len(metrics), figsize=(7.2, 2.6), squeeze=False)
+    metrics = {m: label for m, label in metrics.items() if m in overall}
+    fig, axes = plt.subplots(
+        1, len(metrics), figsize=(1.9 * len(metrics) + 0.4, 2.6), squeeze=False
+    )
     for ax, (metric, label) in zip(axes[0], metrics.items()):
         for method in sorted(overall["method"].unique(), key=_method_sort_key):
             group = overall[overall["method"] == method]
