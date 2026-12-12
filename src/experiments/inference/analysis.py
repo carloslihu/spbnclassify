@@ -11,6 +11,7 @@ Tables (``tables/<name>.csv`` and ``.tex``):
       (RB method versus its baseline per query type at equal N and at equal time: median relative RMSE reduction with
       bootstrap 95% CI, fraction of units improved, Wilcoxon p-value with Holm correction, primary or secondary
       endpoint), ``E2_paired_tests_without_near_certain`` (the same tests without the near-certain discrete tasks, if there are any),
+      ``E2_paired_tests_without_burn_in`` (the same tests of GS and RBGS with the estimated time of the kept sweeps),
       ``E2_time_to_epsilon`` (time to reach RMSE epsilon and its RB/baseline ratio) and ``E2_diagnostics`` (n_eff / N,
       R-hat, ESS per second, exact and acceptance rates).
     - E3: ``E3_regimes`` (relative RMSE reduction and n_eff / N per factor, level and pair, with the base units as the
@@ -71,7 +72,8 @@ from ...utils.model_comparison import (
 LIBRARY_ROOT_PATH = Path(__file__).resolve().parents[3]
 RESULT_PATH = LIBRARY_ROOT_PATH / "data" / "results" / "inference"
 # Each Rao-Blackwellized method and its non-Rao-Blackwellized counterpart (hypotheses H1 and H2)
-PAIRS = [("LW", "RBLW"), ("GS", "RBGS")]
+GIBBS_PAIR = ("GS", "RBGS")
+PAIRS = [("LW", "RBLW"), GIBBS_PAIR]
 METHOD_COLORS = {
     "LW": "#1976D2",
     "RBLW": "#FFB300",
@@ -89,7 +91,7 @@ METHOD_NAMES = {
     "RBGS": "RB-GS",
     "RBGS-noblock": "RB-GS without block moves",
     "MeanImpute": "Mean imputation",
-    "kNNImpute": "kNN imputation",
+    "kNNImpute": "$k$-NN imputation",
 }
 QUERY_TYPE_NAMES = {
     "clg": r"CLG query in $\mathbf{R}$",
@@ -100,9 +102,9 @@ QUERY_TYPE_NAMES = {
 FACTOR_NAMES = {
     "frac_clg": r"Fraction of CLG variables $|\mathbf{R}| / n$",
     "location": "Location of the evidence",
-    "n_discrete_parents_R": r"Configurations $\delta$",
-    "n_rb_ancestors": "Unobserved CLG ancestors $k$",
-    "rarity": "Prior tail quantile $q$",
+    "n_discrete_parents_R": r"Configurations $n_{\boldsymbol{\delta}}$",
+    "n_rb_ancestors": r"Unobserved CLG ancestors $n_{\mathrm{anc}}$",
+    "rarity": r"Prior tail quantile $q_{\mathrm{tail}}$",
     "n_nodes": "Number of variables $n$",
     "n_train": "Training instances $N$",
 }
@@ -434,6 +436,31 @@ def without_near_certain(summary: pd.DataFrame) -> pd.DataFrame:
     return summary[~near_certain]
 
 
+def without_burn_in(summary: pd.DataFrame) -> pd.DataFrame:
+    """Replaces the runtimes of GS and RBGS by the estimated time of their kept sweeps.
+
+    The runtime of a Gibbs sampler is a + b N, where the intercept a includes the burn-in, so the time of the kept sweeps
+    is b N. The slope b is fitted per task and method.
+
+    Args:
+        summary: Output of ``task_summary``.
+
+    Returns:
+        The rows of GS and RBGS with the new runtimes, without the curves that have fewer than two sample sizes or a
+        non-positive slope.
+    """
+    curves = []
+    for _, curve in summary[summary["method"].isin(GIBBS_PAIR)].groupby(
+        ["task_id", "method"]
+    ):
+        if curve["n_samples"].nunique() < 2:
+            continue
+        slope = np.polyfit(curve["n_samples"], curve["runtime"], 1)[0]
+        if slope > 0:
+            curves.append(curve.assign(runtime=slope * curve["n_samples"]))
+    return pd.concat(curves) if curves else summary.iloc[:0]
+
+
 # endregion Statistical tests
 
 
@@ -666,6 +693,20 @@ def analyze_comparison(
                 output / "tables" / f"{prefix}_paired_tests_without_near_certain",
                 caption=f"Paired tests without the discrete tasks whose reference probability of the most probable "
                 f"category exceeds {NEAR_CERTAIN_PROBABILITY}.",
+            )
+    # Sensitivity analysis: the tests of the Gibbs samplers without the time of the burn-in. The runtimes do not change the
+    # tests at equal N, so only those at equal time are kept,
+    kept = without_burn_in(summary)
+    if len(kept):
+        kept_tests = pair_tests(
+            kept, {GIBBS_PAIR: rmse_at_budgets(kept, GIBBS_PAIR)}, [GIBBS_PAIR]
+        )
+        if len(kept_tests):
+            save_table(
+                kept_tests[kept_tests["comparison"] == "equal time"],
+                output / "tables" / f"{prefix}_paired_tests_without_burn_in",
+                caption="Paired tests of the Gibbs samplers at equal time, with the estimated time of the kept sweeps "
+                "instead of the runtime, i.e., without the burn-in.",
             )
     rows, task_ratios = [], []
     for baseline, proposed in PAIRS:
@@ -1043,7 +1084,7 @@ def plot_regimes(table: pd.DataFrame, path: Path) -> None:
         by_factor = table[table["factor"] == factor]
         levels = list(dict.fromkeys(by_factor["level"]))
         if factor == "rarity":
-            # From the base (q = 0.5) to the rarest evidence,
+            # From the base (q_tail = 0.5) to the rarest evidence,
             levels = levels[::-1]
         positions = {level: i for i, level in enumerate(levels)}
         ax = axes[0][column]
@@ -1313,8 +1354,9 @@ def _friedman_and_cd(
         labels,
         output / "figures" / f"{name}_cd_diagram.png",
         lower_better=lower_better,
-        friedman_stat=statistic,
-        p_value=p_value,
+        # The Friedman test is reported in the table and in the caption of the paper, not in the diagram,
+        label_colors={METHOD_NAMES[m]: color for m, color in METHOD_COLORS.items()},
+        large_ranks=True,
     )
     # The diagram is saved as PNG only; the PDF is for the paper,
     plt.gcf().savefig(

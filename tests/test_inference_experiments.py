@@ -16,6 +16,7 @@ from src.experiments.inference.analysis import (
     holm_correction,
     task_summary,
     time_to_epsilon,
+    without_burn_in,
 )
 from src.experiments.inference.run import (
     EvidenceSpec,
@@ -211,6 +212,32 @@ def test_holm_and_time_to_epsilon() -> None:
     assert time_to_epsilon(curve, 1e-3) == np.inf
     # The cheapest run already reaches it, so its time is an upper bound,
     assert time_to_epsilon(curve, 2.0) == 1.0
+
+
+def test_without_burn_in() -> None:
+    """Test that the fixed cost of the Gibbs samplers is removed and that the LW methods are left out."""
+    n_samples = np.array([100, 1000, 10_000])
+    summary = pd.concat(
+        pd.DataFrame(
+            {
+                "task_id": "network_0/clg_0",
+                "method": method,
+                "n_samples": n_samples,
+                "runtime": setup + slope * n_samples,
+            }
+        )
+        for method, setup, slope in [
+            ("LW", 0.1, 1e-5),
+            ("GS", 60.0, 0.006),
+            ("RBGS", 30.0, 0.003),
+        ]
+    )
+    kept = without_burn_in(summary)
+    assert set(kept["method"]) == {"GS", "RBGS"}
+    for method, slope in [("GS", 0.006), ("RBGS", 0.003)]:
+        np.testing.assert_allclose(
+            kept.loc[kept["method"] == method, "runtime"], slope * n_samples
+        )
 
 
 def _small_unit(unit_id: str, reference: str = "lw") -> UnitSpec:
