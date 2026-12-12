@@ -108,6 +108,16 @@ FACTOR_NAMES = {
     "n_nodes": "Number of variables $n$",
     "n_train": "Training instances $N$",
 }
+# Names of the factors of E3 in two lines, for its narrow panels,
+REGIME_AXIS_NAMES = {
+    "frac_clg": "Fraction of CLG\nvariables $|\\mathbf{R}| / n$",
+    "location": "Location of\nthe evidence",
+    "n_discrete_parents_R": "Configurations\n$n_{\\boldsymbol{\\delta}}$",
+    "n_rb_ancestors": "Unobserved CLG\nancestors $n_{\\mathrm{anc}}$",
+    "rarity": "Tail quantile\n$q_{\\mathrm{tail}}$",
+}
+# Text width of the paper in inches (468 pt),
+PAPER_TEXT_WIDTH = 6.5
 # Order of the methods in the legends,
 METHOD_ORDER = list(METHOD_NAMES)
 # Minimum fraction of the tasks whose runtime range covers a budget for the median RMSE at that budget to be plotted;
@@ -1059,14 +1069,21 @@ def _level_labels(factor: str, levels: pd.Series) -> list[str]:
     if factor == "location":
         labels = {"S": r"$\mathbf{S}$", "R": r"$\mathbf{R}$"}
         return [labels.get(str(level), str(level)) for level in levels]
+    if factor == "rarity":
+        # Powers of ten are short enough for the narrow panels,
+        return [
+            "0.5" if float(level) == 0.5 else f"$10^{{{np.log10(float(level)):.0f}}}$"
+            for level in levels
+        ]
     return [f"{float(level):g}" for level in levels]
 
 
 def plot_regimes(table: pd.DataFrame, path: Path) -> None:
     """Relative RMSE reduction of each pair (top) and n_eff / M of LW and RBLW (bottom) versus the levels of each factor.
 
-    The solid lines are the reductions at equal time (largest common budget, with the bootstrap CI), and the dashed lines
-    the reductions at an equal number of samples.
+    The reductions are those at equal time (largest common budget, with the bootstrap CI). The reductions at an equal
+    number of samples are only in the table, since they overlap with the former. A level without a common budget has no
+    point. The figure is drawn at the text width of the paper, so its font sizes are the printed ones.
 
     Args:
         table: Rows of ``E3_regimes`` sorted by factor and level (``_sort_levels``).
@@ -1076,9 +1093,10 @@ def plot_regimes(table: pd.DataFrame, path: Path) -> None:
     fig, axes = plt.subplots(
         2,
         len(factors),
-        figsize=(2.3 * len(factors), 4.4),
+        figsize=(PAPER_TEXT_WIDTH, 3.1),
         squeeze=False,
         sharex="col",
+        sharey="row",
     )
     for column, factor in enumerate(factors):
         by_factor = table[table["factor"] == factor]
@@ -1088,52 +1106,39 @@ def plot_regimes(table: pd.DataFrame, path: Path) -> None:
             levels = levels[::-1]
         positions = {level: i for i, level in enumerate(levels)}
         ax = axes[0][column]
-        for baseline, proposed in PAIRS:
-            group = by_factor[by_factor["pair"] == f"{proposed} vs {baseline}"]
-            xs = group["level"].map(positions)
-            color = METHOD_COLORS[proposed]
-            name = f"{METHOD_NAMES[proposed]} vs {METHOD_NAMES[baseline]}"
-            if "equal_time_median_reduction" in group:
-                ax.errorbar(
-                    xs,
-                    group["equal_time_median_reduction"],
-                    yerr=[
-                        group["equal_time_median_reduction"]
-                        - group["equal_time_ci_low"],
-                        group["equal_time_ci_high"]
-                        - group["equal_time_median_reduction"],
-                    ],
-                    marker="o",
-                    markersize=3,
-                    linewidth=1.2,
-                    capsize=2,
-                    color=color,
-                    label=f"{name}, equal time",
-                )
-            order = np.argsort(xs.to_numpy())
-            ax.plot(
-                xs.to_numpy()[order],
-                group["equal_N_median_reduction"].to_numpy()[order],
-                marker="x",
-                markersize=3,
-                linewidth=1,
-                linestyle="--",
-                color=color,
-                label=f"{name}, equal $M$",
-            )
         ax.axhline(0, color="gray", lw=0.8)
-        ax.set_ylim(-1.15, 1.05)
+        # The pairs are shifted horizontally so that their CIs do not overlap,
+        for (baseline, proposed), marker, shift in zip(PAIRS, "os", (-0.13, 0.13)):
+            group = by_factor[by_factor["pair"] == f"{proposed} vs {baseline}"]
+            if "equal_time_median_reduction" not in group:
+                continue
+            group = group.assign(x=group["level"].map(positions)).sort_values("x")
+            median = 100 * group["equal_time_median_reduction"]
+            ax.errorbar(
+                group["x"] + shift,
+                median,
+                yerr=[
+                    median - 100 * group["equal_time_ci_low"],
+                    100 * group["equal_time_ci_high"] - median,
+                ],
+                marker=marker,
+                markersize=3,
+                linewidth=1.2,
+                capsize=2,
+                color=METHOD_COLORS[proposed],
+                label=f"{METHOD_NAMES[proposed]} vs {METHOD_NAMES[baseline]}",
+            )
         ax.grid(True, axis="y", alpha=0.3)
+        ax.tick_params(labelsize=7)
         ax = axes[1][column]
         group = by_factor[by_factor["pair"] == "RBLW vs LW"]
-        xs = group["level"].map(positions).to_numpy()
-        order = np.argsort(xs)
-        for method in ["LW", "RBLW"]:
+        group = group.assign(x=group["level"].map(positions)).sort_values("x")
+        for method, marker in [("LW", "^"), ("RBLW", "o")]:
             if f"neff_frac_{method}" in group:
                 ax.plot(
-                    xs[order],
-                    group[f"neff_frac_{method}"].to_numpy()[order],
-                    marker="o",
+                    group["x"],
+                    group[f"neff_frac_{method}"],
+                    marker=marker,
                     markersize=3,
                     linewidth=1.2,
                     label=METHOD_NAMES[method],
@@ -1141,29 +1146,28 @@ def plot_regimes(table: pd.DataFrame, path: Path) -> None:
                 )
         ax.set_yscale("log")
         ax.grid(True, axis="y", alpha=0.3)
+        ax.set_xlim(-0.4, len(levels) - 0.6)
         ax.set_xticks(range(len(levels)))
         ax.set_xticklabels(_level_labels(factor, pd.Series(levels)))
-        ax.set_xlabel(FACTOR_NAMES.get(factor, factor), fontsize=8)
-    axes[0][0].set_ylabel("Relative RMSE reduction")
-    axes[1][0].set_ylabel(r"$n_{\mathrm{eff}} / M$")
-    fig.tight_layout(rect=(0, 0.1, 1, 1))
-    fig.legend(
-        *axes[0][0].get_legend_handles_labels(),
-        loc="lower center",
-        ncol=4,
-        frameon=False,
-        fontsize=8,
-        bbox_to_anchor=(0.5, 0.035),
-    )
-    fig.legend(
-        *axes[1][0].get_legend_handles_labels(),
-        loc="lower center",
-        ncol=2,
-        frameon=False,
-        fontsize=8,
-        bbox_to_anchor=(0.5, -0.01),
-        title=None,
-    )
+        ax.tick_params(labelsize=7)
+        ax.set_xlabel(REGIME_AXIS_NAMES.get(factor, factor), fontsize=7.5)
+    axes[0][0].set_ylabel("RMSE reduction (%)", fontsize=7.5)
+    axes[1][0].set_ylabel(r"$n_{\mathrm{eff}} / M$", fontsize=7.5)
+    fig.align_ylabels(axes[:, 0])
+    fig.tight_layout(rect=(0, 0.06, 1, 0.94), w_pad=0.6)
+    # Each row has its own legend, next to it,
+    for ax, loc, y in [
+        (axes[0][0], "upper center", 1),
+        (axes[1][0], "lower center", 0),
+    ]:
+        fig.legend(
+            *ax.get_legend_handles_labels(),
+            loc=loc,
+            ncol=2,
+            frameon=False,
+            fontsize=7.5,
+            bbox_to_anchor=(0.5, y),
+        )
     save_figure(fig, path)
 
 
