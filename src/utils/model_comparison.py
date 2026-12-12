@@ -1,9 +1,11 @@
+import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from aeon.visualisation import plot_critical_difference
+from matplotlib.axes import Axes
 from matplotlib.lines import Line2D
 from scipy.stats import friedmanchisquare
 
@@ -32,7 +34,6 @@ def sci_fmt(x):
         return f"{x:.2e}"
     else:
         return f"{x:.2f}"
-
 
 
 def format_mean_std_cell(cell):
@@ -312,6 +313,33 @@ def compute_friedman_test(ranking_matrix_df: pd.DataFrame) -> tuple:
     return friedman_stat, p_value
 
 
+def _enlarge_ranks(ax: Axes, fontsize: float = 14, shift: float = 0.35) -> None:
+    """Round the average ranks of a critical difference diagram and enlarge them.
+
+    aeon writes the ranks in a small font over the lines of the methods, so the
+    labels are moved outwards to leave room for larger ranks next to the scale.
+
+    Args:
+        ax (Axes): Axes returned by aeon's ``plot_critical_difference``.
+        fontsize (float): Font size of the ranks.
+        shift (float): Outward displacement of the labels and ranks, in inches.
+    """
+    dx = shift / ax.figure.get_figwidth()
+    for text in ax.texts:
+        if text.get_ha() == "center":  # Ticks of the scale.
+            continue
+        side = -1 if text.get_position()[0] < 0.5 else 1
+        text.set_x(text.get_position()[0] + side * dx)
+        if re.fullmatch(r"\d+\.\d{4}", text.get_text()):
+            text.set_text(f"{float(text.get_text()):.2f}")
+            text.set_fontsize(fontsize)
+    for line in ax.lines:
+        xs = list(line.get_xdata())
+        if len(xs) == 3:  # Only the lines of the methods have 3 points.
+            xs[2] += dx if xs[2] > 0.5 else -dx
+            line.set_xdata(xs)
+
+
 def plot_critical_difference_diagram(
     metric_matrix_df: pd.DataFrame,
     model_name_dict: dict[str, str],
@@ -319,6 +347,8 @@ def plot_critical_difference_diagram(
     lower_better: bool = False,
     friedman_stat: float | None = None,
     p_value: float | None = None,
+    label_colors: dict[str, str] | None = None,
+    large_ranks: bool = False,
 ) -> np.ndarray | None:
     """
     Plot the critical difference diagram for the rankings matrix.
@@ -329,6 +359,10 @@ def plot_critical_difference_diagram(
         file_name (Path): Path to save the critical difference diagram.
         friedman_stat (float, optional): Friedman test statistic to display.
         p_value (float, optional): p-value from the Friedman test to display.
+        label_colors (dict[str, str], optional): Color of each label, instead of the
+            default colors, which depend on the prefix of the SPBN classifier names.
+        large_ranks (bool): Whether to show the ranks larger and with two decimals,
+            for diagrams that are printed at a small size.
     Returns:
         None: The function saves the critical difference diagram as a PNG file.
     """
@@ -356,6 +390,8 @@ def plot_critical_difference_diagram(
         )
         for label in labels
     }
+    if label_colors is not None:
+        label_color_dict.update(label_colors)
 
     scores = metric_matrix_df[labels].values
 
@@ -375,6 +411,9 @@ def plot_critical_difference_diagram(
     else:
         fig, ax = result
         p_values = None
+
+    if large_ranks:
+        _enlarge_ranks(ax)
 
     # Adjust font size and rotation of x-axis labels
     for label in ax.get_xticklabels():
