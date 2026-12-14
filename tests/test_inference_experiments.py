@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import asdict
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -542,6 +543,9 @@ def test_reference_check_table(tmp_path: Path) -> None:
     assert table.loc[
         ("all", "all"), ["n_low_ess", "n_not_converged", "n_disagreement", "n_kept"]
     ].tolist() == [1, 1, 1, 1]
+    # The totals per query type,
+    assert table.loc[("all", "clg"), ["n_tasks", "n_kept"]].tolist() == [2, 1]
+    assert table.loc[("all", "s_continuous"), "frac_discarded"] == 1.0
     assert (tmp_path / "tables" / "test_reference_check.tex").exists()
 
 
@@ -624,6 +628,47 @@ def test_pair_tests_per_unit() -> None:
     assert row["n_units"] == 6
     np.testing.assert_allclose(row["median_reduction"], (1.1 - 0.6) / 1.1)
     assert row["frac_better"] == 1.0 and row["p_value"] < 0.05
+
+
+def test_unit_of() -> None:
+    """Test that the units are the networks, and the datasets for the classifiers learned from real data."""
+    from src.experiments.inference.analysis import unit_of
+
+    task_ids = pd.Series(
+        ["network_3/clg_0", "frac_clg=0.3_1/clg_2", "iris_SP-NB/clg_0", "iris_SP-BAN/x"]
+    )
+    assert unit_of(task_ids).tolist() == ["network_3", "frac_clg=0.3_1", "iris", "iris"]
+
+
+def test_with_metric() -> None:
+    """Test that the metric replaces the RMSE and that the rows without it are dropped."""
+    from src.experiments.inference.analysis import with_metric
+
+    summary = pd.DataFrame({"rmse": [1.0, 2.0], "w1": [0.5, np.nan]})
+    assert with_metric(summary, "w1")["rmse"].tolist() == [0.5]
+    assert with_metric(summary, "error_std").empty
+
+
+def test_convergence_table(tmp_path: Path) -> None:
+    """Test that an infinite R-hat is not converged, an undefined one is left out, and only the largest M is used."""
+    from src.experiments.inference.analysis import convergence_table
+
+    results = pd.DataFrame(
+        {
+            "query_type": "clg",
+            "method": ["GS"] * 5 + ["LW"],
+            "n_samples": [100, 1000, 1000, 1000, 1000, 1000],
+            "rhat": [5.0, 1.001, 1.2, np.inf, np.nan, np.nan],
+            "n_eff": 500.0,
+            "mean_exact_rate": 0.9,
+        }
+    )
+    table = convergence_table(results, tmp_path, "test")
+    assert table["method"].tolist() == ["GS"]
+    row = table.iloc[0]
+    assert (row["n_runs"], row["n_rhat"], row["median_rhat"]) == (4, 3, 1.2)
+    np.testing.assert_allclose(row["frac_converged"], 1 / 3)
+    assert row["median_neff_frac"] == 0.5
 
 
 def test_regime_base_levels() -> None:
@@ -764,31 +809,35 @@ def test_e3_shared_base(tmp_path: Path) -> None:
     """Test that the E3 analysis uses the shared base units as the base level of every factor."""
     from src.experiments.inference.analysis import analyze_e3
 
-    rng = np.random.default_rng(SEED)
     rows = []
-    for factor, level in [("base", "base"), ("frac_clg", 0.9), ("location", "R")]:
-        for network in range(6):
-            for n_samples in [100, 1000]:
-                for method, scale in [
-                    ("LW", 1.0),
-                    ("RBLW", 0.5),
-                    ("GS", 1.0),
-                    ("RBGS", 0.5),
-                ]:
-                    for rep in range(3):
-                        rows.append(
-                            {
-                                "task_id": f"{factor}={level}_{network}/clg_0",
-                                "query_type": "clg",
-                                "method": method,
-                                "n_samples": n_samples,
-                                "factor": factor,
-                                "level": level,
-                                "n_eff": 50.0,
-                                "err_mean": scale * rng.normal(),
-                                "runtime": 1e-4 * n_samples,
-                            }
-                        )
+    # The RB methods halve the error of the CLG queries only,
+    for (factor, level), network, n_samples, query_type in product(
+        [("base", "base"), ("frac_clg", 0.9), ("location", "R")],
+        range(6),
+        [100, 1000],
+        ["clg", "s_continuous"],
+    ):
+        gain = 0.5 if query_type == "clg" else 1.0
+        for method, scale in [
+            ("LW", 1.0),
+            ("RBLW", gain),
+            ("GS", 1.0),
+            ("RBGS", gain),
+        ]:
+            for rep in range(3):
+                rows.append(
+                    {
+                        "task_id": f"{factor}={level}_{network}/{query_type}_0",
+                        "query_type": query_type,
+                        "method": method,
+                        "n_samples": n_samples,
+                        "factor": factor,
+                        "level": level,
+                        "n_eff": 50.0,
+                        "err_mean": scale * (1 + rep),
+                        "runtime": 1e-4 * n_samples,
+                    }
+                )
     results = pd.DataFrame(rows)
     results["error"] = results["err_mean"]
     analyze_e3(results, tmp_path)
@@ -803,6 +852,11 @@ def test_e3_shared_base(tmp_path: Path) -> None:
         ("n_discrete_parents_R", "0"),
     } <= levels
     assert "base" not in set(table["factor"])
+    # The query types are not pooled,
+    reductions = table.groupby("query_type")["equal_time_median_reduction"]
+    np.testing.assert_allclose(reductions.min()[["clg", "s_continuous"]], [0.5, 0.0])
+    np.testing.assert_allclose(reductions.max()[["clg", "s_continuous"]], [0.5, 0.0])
+    assert (table["n_tasks"] == 6).all()
 
 
 def test_reference_stage_skips_finished_units(tmp_path: Path) -> None:

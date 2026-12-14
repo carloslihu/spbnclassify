@@ -12,10 +12,12 @@ Tables (``tables/<name>.csv`` and ``.tex``):
       bootstrap 95% CI, fraction of units improved, Wilcoxon p-value with Holm correction, primary or secondary
       endpoint), ``E2_paired_tests_without_near_certain`` (the same tests without the near-certain discrete tasks, if there are any),
       ``E2_paired_tests_without_burn_in`` (the same tests of GS and RBGS with the estimated time of the kept sweeps),
-      ``E2_time_to_epsilon`` (time to reach RMSE epsilon and its RB/baseline ratio) and ``E2_diagnostics`` (n_eff / N,
-      R-hat, ESS per second, exact and acceptance rates).
-    - E3: ``E3_regimes`` (relative RMSE reduction and n_eff / N per factor, level and pair, with the base units as the
-      base level of every factor).
+      ``E2_paired_tests_w1`` and ``E2_paired_tests_error_std`` (the same tests with the Wasserstein distance and with the
+      standard deviation of the error over the repetitions, which does not depend on the error of the reference),
+      ``E2_time_to_epsilon`` (time to reach RMSE epsilon and its RB/baseline ratio), ``E2_diagnostics`` (n_eff / N,
+      R-hat, ESS per second, exact and acceptance rates) and ``E2_convergence`` (R-hat of the runs with the largest N).
+    - E3: ``E3_regimes`` (relative RMSE reduction and n_eff / N per factor, level, query type and pair, with the base
+      units as the base level of every factor).
     - E4: ``E4_decomposition``, ``E4_block_moves`` and ``E4_rejection`` (RMSE, W1, R-hat, ESS per second and rates of
       each variant per N).
     - E5: ``E5_costs`` (setup time a and time per sample b of runtime(N) = a + b N, and kernel evaluations per sample,
@@ -42,7 +44,7 @@ Figures (``figures/<name>.png`` and ``.pdf``):
       ``E7_<metric>_cd_diagram`` (PNG and PDF): critical difference diagram.
 
 Usage (from the library root):
-    python -m src.experiments.inference.analysis E2 [--quick] [--epsilon 0.02]
+    python -m src.experiments.inference.analysis E2 [--quick] [--epsilon 0.02] [--output_dir <folder>]
 """
 
 # region Imports
@@ -97,6 +99,11 @@ QUERY_TYPE_NAMES = {
     "clg": r"CLG query in $\mathbf{R}$",
     "s_continuous": r"Continuous query in $\mathbf{S}$",
     "discrete": "Discrete query",
+}
+# Names of the query types in the figure of E3, whose panels are narrow,
+SHORT_QUERY_TYPE_NAMES = {
+    "clg": "CLG queries",
+    "s_continuous": r"cont. queries in $\mathbf{S}$",
 }
 # Names of the factors of E3 and E5 in the figures,
 FACTOR_NAMES = {
@@ -195,6 +202,7 @@ def task_summary(
                 np.std(np.square(e), ddof=1) / np.sqrt(len(e)) if len(e) > 1 else np.nan
             ),
         ),
+        "error_std": ("error", "std"),
         "runtime": ("runtime", "mean"),
         "n_reps": ("error", "size"),
     }
@@ -288,10 +296,12 @@ def rmse_at_budgets(
 
 
 def unit_of(task_ids: pd.Series) -> pd.Series:
-    """Unit of each task: the network (synthetic experiments) that it belongs to, i.e., the prefix of its identifier before the first "/".
-    Tasks of the same unit share the network, so they are not independent.
+    """Unit of each task: the prefix of its identifier before the first "/", i.e., the network in the synthetic
+    experiments, and without the name of the classifier, i.e., the dataset, on real data.
+    Tasks of the same unit share the network or the training data, so they are not independent.
     """
-    return task_ids.astype(str).str.split("/").str[0]
+    units = task_ids.astype(str).str.split("/").str[0]
+    return units.str.replace(r"_SP-(?:NB|TAN|BAN)$", "", regex=True)
 
 
 def unit_medians(
@@ -447,6 +457,22 @@ def without_near_certain(summary: pd.DataFrame) -> pd.DataFrame:
         summary["reference_max_probability"] > NEAR_CERTAIN_PROBABILITY
     )
     return summary[~near_certain]
+
+
+def with_metric(summary: pd.DataFrame, metric: str) -> pd.DataFrame:
+    """Replaces the RMSE by another error metric, so that the paired tests can be repeated with it.
+
+    Args:
+        summary: Output of ``task_summary``.
+        metric: Column with the metric, "w1" or "error_std".
+
+    Returns:
+        The rows in which the metric is defined (the Wasserstein distance is only computed for continuous queries), or no
+        rows if the metric is missing.
+    """
+    if metric not in summary:
+        return summary.iloc[:0]
+    return summary.assign(rmse=summary[metric]).dropna(subset=["rmse"])
 
 
 def without_burn_in(summary: pd.DataFrame) -> pd.DataFrame:
@@ -707,6 +733,24 @@ def analyze_comparison(
                 caption=f"Paired tests without the discrete tasks whose reference probability of the most probable "
                 f"category exceeds {NEAR_CERTAIN_PROBABILITY}.",
             )
+    # The same tests with other metrics: the RMSE only measures the posterior mean, which does not depend on the bandwidth
+    # of the KDE, whereas W1 measures the whole posterior. The standard deviation does not include the reference error,
+    for metric, description in [
+        ("w1", "Wasserstein distance to the reference"),
+        ("error_std", "standard deviation of the error over the repetitions"),
+    ]:
+        by_metric = with_metric(summary, metric)
+        if not len(by_metric):
+            continue
+        metric_tests = pair_tests(
+            by_metric, {pair: rmse_at_budgets(by_metric, pair) for pair in PAIRS}
+        )
+        if len(metric_tests):
+            save_table(
+                metric_tests,
+                output / "tables" / f"{prefix}_paired_tests_{metric}",
+                caption=f"Paired tests with the {description} instead of the RMSE.",
+            )
     # Sensitivity analysis: the tests of the Gibbs samplers without the time of the burn-in. The runtimes do not change the
     # tests at equal N, so only those at equal time are kept,
     kept = without_burn_in(summary)
@@ -782,6 +826,7 @@ def analyze_comparison(
             output / "figures" / f"{prefix}_time_ratios",
         )
     diagnostics_table(summary, output, prefix)
+    convergence_table(results, output, prefix)
     return summary
 
 
@@ -822,6 +867,50 @@ def diagnostics_table(summary: pd.DataFrame, output: Path, prefix: str) -> pd.Da
     return table
 
 
+def convergence_table(results: pd.DataFrame, output: Path, prefix: str) -> pd.DataFrame:
+    """Convergence of the runs of the Gibbs samplers with the largest number of samples.
+
+    Args:
+        results: One row per run.
+        output: Folder of the experiment.
+        prefix: Prefix of the table name.
+
+    Returns:
+        Per query type and method: the runs whose R-hat is defined (it is not if the query is exact or its draws are
+        constant), the median and the 90th percentile of the R-hat of the query, the fraction of these runs below
+        ``MAX_RHAT`` (an infinite R-hat counts as not converged), and the medians of n_eff / N and of the rates.
+    """
+    if "rhat" not in results or not results["rhat"].notna().any():
+        return pd.DataFrame()
+    gibbs = results[results["method"].isin([*GIBBS_PAIR, "RBGS-noblock"])]
+    gibbs = gibbs[gibbs["n_samples"] == gibbs["n_samples"].max()]
+    rows = []
+    for (query_type, method), runs in gibbs.groupby(["query_type", "method"]):
+        rhat = runs["rhat"].dropna()
+        row = {
+            "query_type": query_type,
+            "method": method,
+            "n_samples": runs["n_samples"].iloc[0],
+            "n_runs": len(runs),
+            "n_rhat": len(rhat),
+            "median_rhat": rhat.median(),
+            "q90_rhat": rhat.quantile(0.9, interpolation="nearest"),
+            "frac_converged": (rhat < MAX_RHAT).mean() if len(rhat) else np.nan,
+            "median_neff_frac": (runs["n_eff"] / runs["n_samples"]).median(),
+        }
+        for rate in ["mean_exact_rate", "mean_block_acceptance_rate"]:
+            if rate in runs:
+                row[rate] = runs[rate].median()
+        rows.append(row)
+    table = pd.DataFrame(rows)
+    save_table(
+        table,
+        output / "tables" / f"{prefix}_convergence",
+        caption="Convergence of the Gibbs samplers with the largest number of samples, over the runs.",
+    )
+    return table
+
+
 def _read_jsonl(path: Path) -> pd.DataFrame:
     if not path.exists():
         return pd.DataFrame()
@@ -830,13 +919,18 @@ def _read_jsonl(path: Path) -> pd.DataFrame:
     )
 
 
-def reference_check_table(output: Path, prefix: str) -> pd.DataFrame:
+def reference_check_table(
+    output: Path, prefix: str, input_path: Path | None = None
+) -> pd.DataFrame:
     """Fraction of the tasks discarded because their reference failed the checks of ``checked_reference`` (low ESS of the
     LW reference, non-converged Gibbs chains, or disagreement between both estimates), per configuration and query type.
-    The configuration is the unit identifier without its network index (e.g., "frac_clg=0.3").
+    The configuration is the unit identifier without its network index (e.g., "frac_clg=0.3"). The last rows
+    (configuration "all") are the totals per query type and of all the tasks. ``input_path`` is the folder of the
+    references and tasks, ``output`` by default.
     """
-    references = _read_jsonl(output / "references.jsonl")
-    tasks = _read_jsonl(output / "tasks.jsonl")
+    input_path = input_path or output
+    references = _read_jsonl(input_path / "references.jsonl")
+    tasks = _read_jsonl(input_path / "tasks.jsonl")
     if not len(references) or (references["method"] == "none").all():
         return pd.DataFrame()
     references = references.merge(
@@ -869,33 +963,16 @@ def reference_check_table(output: Path, prefix: str) -> pd.DataFrame:
         .reset_index()
     )
     table["frac_discarded"] = 1.0 - table["n_kept"] / table["n_tasks"]
-    total = table[
-        [
-            "n_tasks",
-            "n_kept",
-            "n_low_ess",
-            "n_not_converged",
-            "n_disagreement",
-            "n_failed",
-            "n_near_certain",
-        ]
-    ].sum()
-    table = pd.concat(
-        [
-            table,
-            pd.DataFrame(
-                [
-                    {
-                        "configuration": "all",
-                        "query_type": "all",
-                        **total.to_dict(),
-                        "frac_discarded": 1.0 - total["n_kept"] / total["n_tasks"],
-                    }
-                ]
-            ),
-        ],
-        ignore_index=True,
-    )
+    counts = [c for c in table if c.startswith("n_")]
+    totals = table.groupby("query_type", as_index=False)[counts].sum()
+    if len(totals) > 1:
+        overall = {"query_type": "all", **totals[counts].sum().to_dict()}
+        totals = pd.concat([totals, pd.DataFrame([overall])], ignore_index=True)
+    else:
+        totals["query_type"] = "all"
+    totals["configuration"] = "all"
+    totals["frac_discarded"] = 1.0 - totals["n_kept"] / totals["n_tasks"]
+    table = pd.concat([table, totals], ignore_index=True)
     save_table(
         table,
         output / "tables" / f"{prefix}_reference_check",
@@ -980,7 +1057,10 @@ def _sort_levels(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def analyze_e3(results: pd.DataFrame, output: Path) -> None:
-    """E3: relative RMSE reduction of each pair at the largest common sample size, and n_eff / N, versus every factor"""
+    """E3: relative RMSE reduction of each pair at the largest common sample size and budget, and n_eff / N, versus every
+    factor. The query types are analyzed separately: their gains are very different and the reference check discards
+    different fractions of their tasks at each level, so pooled values would change with the mix of query types.
+    """
     summary = task_summary(results, ["factor", "level"])
     # The "base" units are the base level of every factor that has one
     base = summary[summary["factor"] == "base"]
@@ -994,7 +1074,9 @@ def analyze_e3(results: pd.DataFrame, output: Path) -> None:
     )
     summary["level"] = summary["level"].astype(str)
     rows = []
-    for (factor, level), group in summary.groupby(["factor", "level"]):
+    for (factor, level, query_type), group in summary.groupby(
+        ["factor", "level", "query_type"]
+    ):
         for baseline, proposed in PAIRS:
             wide = group.pivot_table(
                 index=["task_id", "n_samples"], columns="method", values="rmse"
@@ -1019,7 +1101,9 @@ def analyze_e3(results: pd.DataFrame, output: Path) -> None:
             row = {
                 "factor": factor,
                 "level": level,
+                "query_type": query_type,
                 "pair": f"{proposed} vs {baseline}",
+                "n_tasks": group["task_id"].nunique(),
                 "n_samples": n_max,
                 **{
                     f"equal_N_{k}": v
@@ -1049,11 +1133,11 @@ def analyze_e3(results: pd.DataFrame, output: Path) -> None:
     table = pd.DataFrame(rows)
     if not len(table):
         return
-    # The Holm correction is applied over the levels of each factor and pair (one family per research question)
+    # The Holm correction is applied over the levels of each factor, query type and pair (one family per research question)
     for column in ["equal_N_p_value", "equal_time_p_value"]:
         if column in table:
             table[column.replace("p_value", "p_holm")] = table.groupby(
-                ["factor", "pair"]
+                ["factor", "query_type", "pair"]
             )[column].transform(lambda p: holm_correction(p.to_numpy()))
     save_table(
         table,
@@ -1082,22 +1166,26 @@ def _level_labels(factor: str, levels: pd.Series) -> list[str]:
 
 
 def plot_regimes(table: pd.DataFrame, path: Path) -> None:
-    """Relative RMSE reduction of each pair (top) and n_eff / M of LW and RBLW (bottom) versus the levels of each factor.
+    """Relative RMSE reduction of each pair (one row per query type) and n_eff / M of LW and RBLW (last row) versus the
+    levels of each factor.
 
     The reductions are those at equal time (largest common budget, with the bootstrap CI). The reductions at an equal
     number of samples are only in the table, since they overlap with the former. A level without a common budget has no
     point, except those of ``EQUAL_SAMPLES_LEVELS``, which show the reduction at the largest common number of samples with
-    a hollow marker that is not joined to the rest. The figure is drawn at the text width of the paper, so its font sizes are the printed ones.
+    a hollow marker that is not joined to the rest. The number of tasks kept by the reference check is written at the
+    bottom of each level. The figure is drawn at the text width of the paper, so its font sizes are the printed ones.
 
     Args:
         table: Rows of ``E3_regimes`` sorted by factor and level (``_sort_levels``).
         path: Path of the figure, without suffix.
     """
     factors = list(dict.fromkeys(table["factor"]))
+    query_types = sorted(table["query_type"].unique())
+    n_rows = len(query_types) + 1
     fig, axes = plt.subplots(
-        2,
+        n_rows,
         len(factors),
-        figsize=(PAPER_TEXT_WIDTH, 3.1),
+        figsize=(PAPER_TEXT_WIDTH, 0.6 + 1.3 * n_rows),
         squeeze=False,
         sharex="col",
         sharey="row",
@@ -1109,91 +1197,128 @@ def plot_regimes(table: pd.DataFrame, path: Path) -> None:
             # From the base (q_tail = 0.5) to the rarest evidence,
             levels = levels[::-1]
         positions = {level: i for i, level in enumerate(levels)}
-        ax = axes[0][column]
-        ax.axhline(0, color="gray", lw=0.8)
-        # The pairs are shifted horizontally so that their CIs do not overlap,
-        for (baseline, proposed), marker, shift in zip(PAIRS, "os", (-0.13, 0.13)):
-            group = by_factor[by_factor["pair"] == f"{proposed} vs {baseline}"]
-            if "equal_time_median_reduction" not in group:
-                continue
-            group = group.assign(x=group["level"].map(positions)).sort_values("x")
-            at_equal_samples = group["level"].map(
-                lambda level: (factor, str(level)) in EQUAL_SAMPLES_LEVELS
+        for row, query_type in enumerate(query_types):
+            _plot_regime_reductions(
+                axes[row][column],
+                by_factor[by_factor["query_type"] == query_type],
+                factor,
+                positions,
             )
-            for rows, metric, style in [
-                (
-                    group[~at_equal_samples],
-                    "equal_time",
-                    {
-                        "linewidth": 1.2,
-                        "label": f"{METHOD_NAMES[proposed]} vs {METHOD_NAMES[baseline]}",
-                    },
-                ),
-                (
-                    group[at_equal_samples],
-                    "equal_N",
-                    {
-                        "linestyle": "none",
-                        "elinewidth": 1.2,
-                        "markerfacecolor": "white",
-                    },
-                ),
-            ]:
-                median = 100 * rows[f"{metric}_median_reduction"]
-                ax.errorbar(
-                    rows["x"] + shift,
-                    median,
-                    yerr=[
-                        median - 100 * rows[f"{metric}_ci_low"],
-                        100 * rows[f"{metric}_ci_high"] - median,
-                    ],
-                    marker=marker,
-                    markersize=3,
-                    capsize=2,
-                    color=METHOD_COLORS[proposed],
-                    **style,
-                )
-        ax.grid(True, axis="y", alpha=0.3)
-        ax.tick_params(labelsize=7)
-        ax = axes[1][column]
+        ax = axes[-1][column]
         group = by_factor[by_factor["pair"] == "RBLW vs LW"]
         group = group.assign(x=group["level"].map(positions)).sort_values("x")
         for method, marker in [("LW", "^"), ("RBLW", "o")]:
-            if f"neff_frac_{method}" in group:
+            for query_type, linestyle in zip(query_types, ["-", "--", ":"]):
+                by_type = group[group["query_type"] == query_type]
                 ax.plot(
-                    group["x"],
-                    group[f"neff_frac_{method}"],
+                    by_type["x"],
+                    by_type[f"neff_frac_{method}"],
                     marker=marker,
                     markersize=3,
-                    linewidth=1.2,
-                    label=METHOD_NAMES[method],
+                    linewidth=1.0,
+                    linestyle=linestyle,
+                    label=f"{METHOD_NAMES[method]}, {SHORT_QUERY_TYPE_NAMES.get(query_type, query_type)}",
                     color=METHOD_COLORS[method],
                 )
         ax.set_yscale("log")
         ax.grid(True, axis="y", alpha=0.3)
-        ax.set_xlim(-0.4, len(levels) - 0.6)
+        ax.set_xlim(-0.45, len(levels) - 0.55)
         ax.set_xticks(range(len(levels)))
         ax.set_xticklabels(_level_labels(factor, pd.Series(levels)))
         ax.tick_params(labelsize=7)
         ax.set_xlabel(REGIME_AXIS_NAMES.get(factor, factor), fontsize=7.5)
-    axes[0][0].set_ylabel("RMSE reduction (%)", fontsize=7.5)
-    axes[1][0].set_ylabel(r"$n_{\mathrm{eff}} / M$", fontsize=7.5)
+    for row, query_type in enumerate(query_types):
+        name = SHORT_QUERY_TYPE_NAMES.get(query_type, query_type)
+        axes[row][0].set_ylabel(f"RMSE reduction (%)\n{name}", fontsize=7.5)
+        # Room for the number of tasks below the CIs,
+        low, high = axes[row][0].get_ylim()
+        axes[row][0].set_ylim(low - 0.14 * (high - low), high)
+    axes[-1][0].set_ylabel(r"$n_{\mathrm{eff}} / M$", fontsize=7.5)
     fig.align_ylabels(axes[:, 0])
-    fig.tight_layout(rect=(0, 0.06, 1, 0.94), w_pad=0.6)
-    # Each row has its own legend, next to it,
+    fig.tight_layout(rect=(0, 0.045, 1, 0.96), w_pad=0.6)
+    # The reductions and the ESS have their own legends, next to them,
     for ax, loc, y in [
         (axes[0][0], "upper center", 1),
-        (axes[1][0], "lower center", 0),
+        (axes[-1][0], "lower center", 0),
     ]:
+        handles, labels = ax.get_legend_handles_labels()
         fig.legend(
-            *ax.get_legend_handles_labels(),
+            handles,
+            labels,
             loc=loc,
-            ncol=2,
+            ncol=len(labels),
             frameon=False,
             fontsize=7.5,
             bbox_to_anchor=(0.5, y),
         )
     save_figure(fig, path)
+
+
+def _plot_regime_reductions(
+    ax: matplotlib.axes.Axes,
+    table: pd.DataFrame,
+    factor: str,
+    positions: dict[str, int],
+) -> None:
+    """Draws the panel of one factor and query type of ``plot_regimes``.
+
+    Args:
+        ax: Axes of the panel.
+        table: Rows of ``E3_regimes`` of the factor and query type.
+        factor: Name of the factor.
+        positions: Horizontal position of each level.
+    """
+    ax.axhline(0, color="gray", lw=0.8)
+    # The pairs are shifted horizontally so that their CIs do not overlap,
+    for (baseline, proposed), marker, shift in zip(PAIRS, "os", (-0.13, 0.13)):
+        group = table[table["pair"] == f"{proposed} vs {baseline}"]
+        if "equal_time_median_reduction" not in group:
+            continue
+        group = group.assign(x=group["level"].map(positions)).sort_values("x")
+        at_equal_samples = group["level"].map(
+            lambda level: (factor, str(level)) in EQUAL_SAMPLES_LEVELS
+        )
+        label = f"{METHOD_NAMES[proposed]} vs {METHOD_NAMES[baseline]}"
+        for rows, metric, style in [
+            (
+                group[~at_equal_samples],
+                "equal_time",
+                {"linewidth": 1.2, "label": label},
+            ),
+            (
+                group[at_equal_samples],
+                "equal_N",
+                {"linestyle": "none", "elinewidth": 1.2, "markerfacecolor": "white"},
+            ),
+        ]:
+            median = 100 * rows[f"{metric}_median_reduction"]
+            ax.errorbar(
+                rows["x"] + shift,
+                median,
+                yerr=[
+                    median - 100 * rows[f"{metric}_ci_low"],
+                    100 * rows[f"{metric}_ci_high"] - median,
+                ],
+                marker=marker,
+                markersize=3,
+                capsize=2,
+                color=METHOD_COLORS[proposed],
+                **style,
+            )
+    n_tasks = table.groupby("level")["n_tasks"].max()
+    for level, position in positions.items():
+        ax.text(
+            position,
+            0.02,
+            str(n_tasks.get(level, 0)),
+            transform=ax.get_xaxis_transform(),
+            ha="center",
+            va="bottom",
+            fontsize=6,
+            color="dimgray",
+        )
+    ax.grid(True, axis="y", alpha=0.3)
+    ax.tick_params(labelsize=7)
 
 
 def analyze_e4(results: pd.DataFrame, output: Path) -> None:
@@ -1603,10 +1728,24 @@ def analyze_e7(results: pd.DataFrame, output: Path) -> None:
 
 
 # region Main
-def analyze(experiment: str, input_dir: Path, epsilon: float) -> Path:
-    output = input_dir / experiment
-    results = load_results(output)
-    reference_check_table(output, experiment)
+def analyze(
+    experiment: str, input_dir: Path, epsilon: float, output_dir: Path | None = None
+) -> Path:
+    """Runs the analysis of an experiment.
+
+    Args:
+        experiment: Name of the experiment, e.g., "E2".
+        input_dir: Folder with the results of the experiments.
+        epsilon: Target RMSE of the time-to-epsilon comparison.
+        output_dir: Folder where the tables and figures are written, ``input_dir`` by default.
+
+    Returns:
+        Folder of the experiment that contains the tables and figures.
+    """
+    input_path = input_dir / experiment
+    output = (output_dir or input_dir) / experiment
+    results = load_results(input_path)
+    reference_check_table(output, experiment, input_path)
     match experiment:
         case "E1":
             analyze_e1(results, output)
@@ -1643,6 +1782,11 @@ if __name__ == "__main__":
         help="Folder of the experiment results (default data/results/inference).",
     )
     parser.add_argument(
+        "--output_dir",
+        type=str,
+        help="Folder where the tables and figures are written, to keep those of --input_dir (default, the same folder).",
+    )
+    parser.add_argument(
         "--epsilon",
         type=float,
         default=0.02,
@@ -1654,7 +1798,12 @@ if __name__ == "__main__":
         if args.input_dir
         else (RESULT_PATH / "quick" if args.quick else RESULT_PATH)
     )
-    path = analyze(args.experiment, input_dir, args.epsilon)
+    path = analyze(
+        args.experiment,
+        input_dir,
+        args.epsilon,
+        Path(args.output_dir) if args.output_dir else None,
+    )
     print(f"Figures and tables in {path / 'figures'} and {path / 'tables'}")
 
 # endregion Main
