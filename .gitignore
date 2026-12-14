@@ -221,7 +221,26 @@ __marimo__/
 # Ignore output directories
 src/out/
 data/pipelines/
-data/results/inference/
+# Inference results: only the README and the configuration, tables and figures of each experiment that support the article are tracked.
+data/results/inference/*
+!data/results/inference/README.md
+!data/results/inference/E[1-7]/
+data/results/inference/E[1-7]/*
+!data/results/inference/E[1-7]/config.json
+!data/results/inference/E[1-7]/tables/
+# Analyses that are not in the article: E7 per missing rate and with the unclipped log-loss.
+data/results/inference/E7/tables/*_rate*
+data/results/inference/E7/tables/E7_log_loss_friedman.csv
+data/results/inference/E7/tables/E7_log_loss_ranking.csv
+# Only the figures of the article.
+!data/results/inference/E[1-7]/figures/
+data/results/inference/E[1-7]/figures/*
+!data/results/inference/E2/figures/E2_rmse_vs_time.png
+!data/results/inference/E3/figures/E3_regimes.png
+!data/results/inference/E5/figures/E5_time_per_sample.png
+!data/results/inference/E7/figures/E7_missing_rate.png
+!data/results/inference/E7/figures/E7_log_loss_clipped_cd_diagram.png
+!data/results/inference/E7/figures/E7_prob_error_cd_diagram.png
 tests/helpers/models/
 !src/wheels/
 logs/
