@@ -9,6 +9,7 @@ Configuration, tables and figures of the experiments of the article on Rao–Bla
 ```
 inference/
 ├── E1/ E2/ E3/ E4/ E5/ E7/      full runs
+├── reanalysis_2026-12-14/ †     E2, E3 and E6 tables and figures used in the article (analysis.py --output_dir)
 └── quick/E1/ … quick/E7/ †      smoke runs (--quick): same layout, tiny sizes
 ```
 
@@ -207,7 +208,9 @@ All the statistics use one value per unit: the median over its tasks of the RMSE
 | `E2_paired_tests_without_burn_in` | E2 | The tests of GS and RBGS at equal time, with the estimated time of the kept sweeps instead of the runtime |
 | `E2_time_to_epsilon` | E2 | Per pair: tasks reaching RMSE ε, median RB/baseline time ratio, fraction faster |
 | `E2_diagnostics` | E2 | Per method, query type and N: n_eff/N, ESS per second, R̂, exact and acceptance rates |
-| `E3_regimes` | E3 | Per factor, level and pair: the equal-N and equal-time tests, and n_eff/N of LW and RB-LW |
+| `<E>_convergence` | E2, E6 | Per query type and Gibbs sampler, with the largest N: R̂ of the query over the runs, fraction below 1.01, n_eff/N and rates |
+| `<E>_paired_tests_w1`, `<E>_paired_tests_error_std` | E2, E6 | The paired tests with W1 and with the standard deviation of the error over the repetitions |
+| `E3_regimes` | E3 | Per factor, level, query type and pair: tasks, the equal-N and equal-time tests, and n_eff/N of LW and RB-LW |
 | `E4_decomposition`, `E4_block_moves`, `E4_rejection` | E4 | Per variant and N: RMSE, runtime and ESS per second; also W1 and the RMSE relative to LW (decomposition), or R̂ and the exact, acceptance and block acceptance rates (block moves, rejection) |
 | `E5_costs` | E5 | Per factor level and method: setup time a and time per sample b of runtime(N) = a + bN, kernel evaluations per sample |
 | `E5_slopes` | E5 | Log-log slope of b vs each numeric factor |
@@ -223,7 +226,7 @@ All the statistics use one value per unit: the median over its tasks of the RMSE
 |---|---|
 | `E1_rmse_vs_n`, `E2_rmse_vs_n`, `E4_<ablation>_rmse_vs_n` † | Median RMSE over the tasks (IQR band) vs N, log-log, one panel per query type |
 | `E2_rmse_vs_time` | The same vs runtime |
-| `E3_regimes` | Relative RMSE reduction (top row) and n_eff/N (bottom row) vs each factor |
+| `E3_regimes` | Relative RMSE reduction (one row per query type) and n_eff/N (bottom row) vs each factor |
 | `E5_time_per_sample` | Time per sample vs each factor |
 | `E7_missing_rate` | Metrics vs the missing rate |
 | `E7_<metric>_cd_diagram.png` (also `_rate<r>` †) | Critical difference diagram of the Friedman test |
