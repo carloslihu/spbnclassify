@@ -1,0 +1,2489 @@
+{
+  "args": {
+    "experiment": "E1",
+    "quick": false,
+    "n_networks": 10,
+    "n_tasks": 5,
+    "n_reps": 20,
+    "sample_sizes": [
+      100,
+      1000,
+      10000,
+      100000
+    ],
+    "gibbs_sample_sizes": [
+      100,
+      1000,
+      10000
+    ],
+    "n_reference": 10000000,
+    "n_reference_max": 100000000,
+    "n_reference_gibbs": 200000,
+    "reference_burn_in": 1000,
+    "reference_max_rhat": 1.01,
+    "n_prior": 20000,
+    "n_chains": 100,
+    "burn_in": 100,
+    "datasets": [
+      "HTRU2",
+      "algerian_forest_fires",
+      "banknote_authentication",
+      "blood_transfusion",
+      "breast_cancer",
+      "breast_cancer_coimbra",
+      "breast_cancer_wisconsin",
+      "ecoli",
+      "electrical_grid_stability",
+      "glass",
+      "haberman's_survival",
+      "iris",
+      "magic_gamma_telescope",
+      "mammographic_mass",
+      "occupancy_detection",
+      "page_blocks_classification",
+      "parkinson's",
+      "pen_digits",
+      "rice",
+      "user_knowledge_modeling",
+      "vertebral_column",
+      "waveform_generator",
+      "website_phishing",
+      "wholesale_customers",
+      "wine"
+    ],
+    "max_train_size": 2000,
+    "classifier_sample_size": 1000,
+    "classifier_reps": 5,
+    "stage": "runs",
+    "max_workers": 1,
+    "cpu_workers": 15,
+    "reference_workers": 16,
+    "gpus": null,
+    "help_references": false,
+    "no_pin": false,
+    "seed": 0,
+    "output_dir": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference"
+  },
+  "units": [
+    {
+      "unit_id": "gaussian_0",
+      "kind": "gaussian",
+      "factors": {
+        "check": "gaussian"
+      },
+      "config": {
+        "n_nodes": 8,
+        "frac_clg": 1.0,
+        "n_discrete": 0,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 1000,
+        "class_separation": 1.0
+      },
+      "seed": 0,
+      "evidence": {
+        "n_evidence": 3,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "exact",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "small_0",
+      "kind": "synthetic",
+      "factors": {
+        "check": "grid"
+      },
+      "config": {
+        "n_nodes": 5,
+        "frac_clg": 0.4,
+        "n_discrete": 1,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 500,
+        "class_separation": 1.0
+      },
+      "seed": 0,
+      "evidence": {
+        "n_evidence": 2,
+        "location": "both",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg",
+        "s_continuous",
+        "discrete"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "two_node_clg_0",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_clg"
+      },
+      "config": {
+        "child_type": "clg"
+      },
+      "seed": 0,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "two_node_ckde_0",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_ckde"
+      },
+      "config": {
+        "child_type": "ckde"
+      },
+      "seed": 0,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "S",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "gaussian_1",
+      "kind": "gaussian",
+      "factors": {
+        "check": "gaussian"
+      },
+      "config": {
+        "n_nodes": 8,
+        "frac_clg": 1.0,
+        "n_discrete": 0,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 1000,
+        "class_separation": 1.0
+      },
+      "seed": 1000,
+      "evidence": {
+        "n_evidence": 3,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "exact",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "small_1",
+      "kind": "synthetic",
+      "factors": {
+        "check": "grid"
+      },
+      "config": {
+        "n_nodes": 5,
+        "frac_clg": 0.4,
+        "n_discrete": 1,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 500,
+        "class_separation": 1.0
+      },
+      "seed": 1000,
+      "evidence": {
+        "n_evidence": 2,
+        "location": "both",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg",
+        "s_continuous",
+        "discrete"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "two_node_clg_1",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_clg"
+      },
+      "config": {
+        "child_type": "clg"
+      },
+      "seed": 1000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "two_node_ckde_1",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_ckde"
+      },
+      "config": {
+        "child_type": "ckde"
+      },
+      "seed": 1000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "S",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "gaussian_2",
+      "kind": "gaussian",
+      "factors": {
+        "check": "gaussian"
+      },
+      "config": {
+        "n_nodes": 8,
+        "frac_clg": 1.0,
+        "n_discrete": 0,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 1000,
+        "class_separation": 1.0
+      },
+      "seed": 2000,
+      "evidence": {
+        "n_evidence": 3,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "exact",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "small_2",
+      "kind": "synthetic",
+      "factors": {
+        "check": "grid"
+      },
+      "config": {
+        "n_nodes": 5,
+        "frac_clg": 0.4,
+        "n_discrete": 1,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 500,
+        "class_separation": 1.0
+      },
+      "seed": 2000,
+      "evidence": {
+        "n_evidence": 2,
+        "location": "both",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg",
+        "s_continuous",
+        "discrete"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "two_node_clg_2",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_clg"
+      },
+      "config": {
+        "child_type": "clg"
+      },
+      "seed": 2000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "two_node_ckde_2",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_ckde"
+      },
+      "config": {
+        "child_type": "ckde"
+      },
+      "seed": 2000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "S",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "gaussian_3",
+      "kind": "gaussian",
+      "factors": {
+        "check": "gaussian"
+      },
+      "config": {
+        "n_nodes": 8,
+        "frac_clg": 1.0,
+        "n_discrete": 0,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 1000,
+        "class_separation": 1.0
+      },
+      "seed": 3000,
+      "evidence": {
+        "n_evidence": 3,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "exact",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "small_3",
+      "kind": "synthetic",
+      "factors": {
+        "check": "grid"
+      },
+      "config": {
+        "n_nodes": 5,
+        "frac_clg": 0.4,
+        "n_discrete": 1,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 500,
+        "class_separation": 1.0
+      },
+      "seed": 3000,
+      "evidence": {
+        "n_evidence": 2,
+        "location": "both",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg",
+        "s_continuous",
+        "discrete"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "two_node_clg_3",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_clg"
+      },
+      "config": {
+        "child_type": "clg"
+      },
+      "seed": 3000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "two_node_ckde_3",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_ckde"
+      },
+      "config": {
+        "child_type": "ckde"
+      },
+      "seed": 3000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "S",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "gaussian_4",
+      "kind": "gaussian",
+      "factors": {
+        "check": "gaussian"
+      },
+      "config": {
+        "n_nodes": 8,
+        "frac_clg": 1.0,
+        "n_discrete": 0,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 1000,
+        "class_separation": 1.0
+      },
+      "seed": 4000,
+      "evidence": {
+        "n_evidence": 3,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "exact",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "small_4",
+      "kind": "synthetic",
+      "factors": {
+        "check": "grid"
+      },
+      "config": {
+        "n_nodes": 5,
+        "frac_clg": 0.4,
+        "n_discrete": 1,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 500,
+        "class_separation": 1.0
+      },
+      "seed": 4000,
+      "evidence": {
+        "n_evidence": 2,
+        "location": "both",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg",
+        "s_continuous",
+        "discrete"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "two_node_clg_4",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_clg"
+      },
+      "config": {
+        "child_type": "clg"
+      },
+      "seed": 4000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "two_node_ckde_4",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_ckde"
+      },
+      "config": {
+        "child_type": "ckde"
+      },
+      "seed": 4000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "S",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "gaussian_5",
+      "kind": "gaussian",
+      "factors": {
+        "check": "gaussian"
+      },
+      "config": {
+        "n_nodes": 8,
+        "frac_clg": 1.0,
+        "n_discrete": 0,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 1000,
+        "class_separation": 1.0
+      },
+      "seed": 5000,
+      "evidence": {
+        "n_evidence": 3,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "exact",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "small_5",
+      "kind": "synthetic",
+      "factors": {
+        "check": "grid"
+      },
+      "config": {
+        "n_nodes": 5,
+        "frac_clg": 0.4,
+        "n_discrete": 1,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 500,
+        "class_separation": 1.0
+      },
+      "seed": 5000,
+      "evidence": {
+        "n_evidence": 2,
+        "location": "both",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg",
+        "s_continuous",
+        "discrete"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "two_node_clg_5",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_clg"
+      },
+      "config": {
+        "child_type": "clg"
+      },
+      "seed": 5000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "two_node_ckde_5",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_ckde"
+      },
+      "config": {
+        "child_type": "ckde"
+      },
+      "seed": 5000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "S",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "gaussian_6",
+      "kind": "gaussian",
+      "factors": {
+        "check": "gaussian"
+      },
+      "config": {
+        "n_nodes": 8,
+        "frac_clg": 1.0,
+        "n_discrete": 0,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 1000,
+        "class_separation": 1.0
+      },
+      "seed": 6000,
+      "evidence": {
+        "n_evidence": 3,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "exact",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "small_6",
+      "kind": "synthetic",
+      "factors": {
+        "check": "grid"
+      },
+      "config": {
+        "n_nodes": 5,
+        "frac_clg": 0.4,
+        "n_discrete": 1,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 500,
+        "class_separation": 1.0
+      },
+      "seed": 6000,
+      "evidence": {
+        "n_evidence": 2,
+        "location": "both",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg",
+        "s_continuous",
+        "discrete"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "two_node_clg_6",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_clg"
+      },
+      "config": {
+        "child_type": "clg"
+      },
+      "seed": 6000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "two_node_ckde_6",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_ckde"
+      },
+      "config": {
+        "child_type": "ckde"
+      },
+      "seed": 6000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "S",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "gaussian_7",
+      "kind": "gaussian",
+      "factors": {
+        "check": "gaussian"
+      },
+      "config": {
+        "n_nodes": 8,
+        "frac_clg": 1.0,
+        "n_discrete": 0,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 1000,
+        "class_separation": 1.0
+      },
+      "seed": 7000,
+      "evidence": {
+        "n_evidence": 3,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "exact",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "small_7",
+      "kind": "synthetic",
+      "factors": {
+        "check": "grid"
+      },
+      "config": {
+        "n_nodes": 5,
+        "frac_clg": 0.4,
+        "n_discrete": 1,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 500,
+        "class_separation": 1.0
+      },
+      "seed": 7000,
+      "evidence": {
+        "n_evidence": 2,
+        "location": "both",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg",
+        "s_continuous",
+        "discrete"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "two_node_clg_7",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_clg"
+      },
+      "config": {
+        "child_type": "clg"
+      },
+      "seed": 7000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "two_node_ckde_7",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_ckde"
+      },
+      "config": {
+        "child_type": "ckde"
+      },
+      "seed": 7000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "S",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "gaussian_8",
+      "kind": "gaussian",
+      "factors": {
+        "check": "gaussian"
+      },
+      "config": {
+        "n_nodes": 8,
+        "frac_clg": 1.0,
+        "n_discrete": 0,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 1000,
+        "class_separation": 1.0
+      },
+      "seed": 8000,
+      "evidence": {
+        "n_evidence": 3,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "exact",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "small_8",
+      "kind": "synthetic",
+      "factors": {
+        "check": "grid"
+      },
+      "config": {
+        "n_nodes": 5,
+        "frac_clg": 0.4,
+        "n_discrete": 1,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 500,
+        "class_separation": 1.0
+      },
+      "seed": 8000,
+      "evidence": {
+        "n_evidence": 2,
+        "location": "both",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg",
+        "s_continuous",
+        "discrete"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "two_node_clg_8",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_clg"
+      },
+      "config": {
+        "child_type": "clg"
+      },
+      "seed": 8000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "two_node_ckde_8",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_ckde"
+      },
+      "config": {
+        "child_type": "ckde"
+      },
+      "seed": 8000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "S",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "gaussian_9",
+      "kind": "gaussian",
+      "factors": {
+        "check": "gaussian"
+      },
+      "config": {
+        "n_nodes": 8,
+        "frac_clg": 1.0,
+        "n_discrete": 0,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 1000,
+        "class_separation": 1.0
+      },
+      "seed": 9000,
+      "evidence": {
+        "n_evidence": 3,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "exact",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "small_9",
+      "kind": "synthetic",
+      "factors": {
+        "check": "grid"
+      },
+      "config": {
+        "n_nodes": 5,
+        "frac_clg": 0.4,
+        "n_discrete": 1,
+        "n_categories": 2,
+        "n_discrete_parents_R": 0,
+        "max_parents": 2,
+        "prob_discrete_parent": 0.5,
+        "chain_prob": 0.8,
+        "dependence": 0.6,
+        "n_train": 500,
+        "class_separation": 1.0
+      },
+      "seed": 9000,
+      "evidence": {
+        "n_evidence": 2,
+        "location": "both",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "clg",
+        "s_continuous",
+        "discrete"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {}
+    },
+    {
+      "unit_id": "two_node_clg_9",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_clg"
+      },
+      "config": {
+        "child_type": "clg"
+      },
+      "seed": 9000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "R",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    },
+    {
+      "unit_id": "two_node_ckde_9",
+      "kind": "two_node",
+      "factors": {
+        "check": "two_node_ckde"
+      },
+      "config": {
+        "child_type": "ckde"
+      },
+      "seed": 9000,
+      "evidence": {
+        "n_evidence": 1,
+        "location": "S",
+        "n_rb_ancestors": null,
+        "rarity": 0.5
+      },
+      "query_types": [
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "grid",
+      "n_reference": 10000000,
+      "n_reference_max": 100000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "query_candidates": [
+          "x"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+configuration,query_type,n_tasks,n_kept,n_low_ess,n_not_converged,n_disagreement,n_failed,n_near_certain,frac_discarded
+gaussian,clg,50,50,0,0,0,0,0,0.0
+small,clg,50,50,0,0,0,0,0,0.0
+small,discrete,50,50,0,0,0,0,6,0.0
+small,s_continuous,50,50,0,0,0,0,0,0.0
+two_node_ckde,s_continuous,50,50,0,0,0,0,0,0.0
+two_node_clg,s_continuous,50,50,0,0,0,0,0,0.0
+all,all,300,300,0,0,0,0,6,0.0

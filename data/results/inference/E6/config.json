@@ -1,0 +1,3542 @@
+{
+  "args": {
+    "experiment": "E6",
+    "quick": false,
+    "n_networks": 5,
+    "n_tasks": 5,
+    "n_reps": 20,
+    "sample_sizes": [
+      100,
+      1000,
+      10000,
+      100000
+    ],
+    "gibbs_sample_sizes": [
+      100,
+      1000,
+      10000
+    ],
+    "n_reference": 1000000,
+    "n_reference_max": 10000000,
+    "n_reference_gibbs": 200000,
+    "reference_burn_in": 1000,
+    "reference_max_rhat": 1.01,
+    "n_prior": 20000,
+    "n_chains": 100,
+    "burn_in": 100,
+    "datasets": [
+      "HTRU2",
+      "algerian_forest_fires",
+      "banknote_authentication",
+      "blood_transfusion",
+      "breast_cancer",
+      "breast_cancer_coimbra",
+      "breast_cancer_wisconsin",
+      "ecoli",
+      "electrical_grid_stability",
+      "glass",
+      "haberman's_survival",
+      "iris",
+      "magic_gamma_telescope",
+      "mammographic_mass",
+      "occupancy_detection",
+      "page_blocks_classification",
+      "parkinson's",
+      "user_knowledge_modeling",
+      "vertebral_column",
+      "wholesale_customers",
+      "wine"
+    ],
+    "max_train_size": 2000,
+    "classifier_sample_size": 1000,
+    "classifier_reps": 5,
+    "stage": "add_methods",
+    "add_methods": [
+      "GS",
+      "RBGS",
+      "RBGS-noblock"
+    ],
+    "add_query_types": [
+      "s_continuous"
+    ],
+    "add_shards": 4,
+    "max_workers": 2,
+    "cpu_workers": 14,
+    "reference_workers": 16,
+    "gpus": [
+      "GPU-0e131df5-dc8c-8335-7b37-e57511bff0d1",
+      "GPU-02f085d6-e521-d518-eadc-1373e19f27ad"
+    ],
+    "help_references": false,
+    "no_pin": false,
+    "seed": 0,
+    "output_dir": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference"
+  },
+  "units": [
+    {
+      "unit_id": "HTRU2_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "HTRU2",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "HTRU2",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/HTRU2_SP-NB"
+      }
+    },
+    {
+      "unit_id": "HTRU2_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "HTRU2",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "HTRU2",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/HTRU2_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "HTRU2_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "HTRU2",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "HTRU2",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/HTRU2_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "algerian_forest_fires_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "algerian_forest_fires",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "algerian_forest_fires",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/algerian_forest_fires_SP-NB"
+      }
+    },
+    {
+      "unit_id": "algerian_forest_fires_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "algerian_forest_fires",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "algerian_forest_fires",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/algerian_forest_fires_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "algerian_forest_fires_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "algerian_forest_fires",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "algerian_forest_fires",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/algerian_forest_fires_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "banknote_authentication_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "banknote_authentication",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "banknote_authentication",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/banknote_authentication_SP-NB"
+      }
+    },
+    {
+      "unit_id": "banknote_authentication_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "banknote_authentication",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "banknote_authentication",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/banknote_authentication_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "banknote_authentication_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "banknote_authentication",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "banknote_authentication",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/banknote_authentication_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "blood_transfusion_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "blood_transfusion",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "blood_transfusion",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/blood_transfusion_SP-NB"
+      }
+    },
+    {
+      "unit_id": "blood_transfusion_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "blood_transfusion",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "blood_transfusion",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/blood_transfusion_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "blood_transfusion_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "blood_transfusion",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "blood_transfusion",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/blood_transfusion_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "breast_cancer_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "breast_cancer",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "breast_cancer",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/breast_cancer_SP-NB"
+      }
+    },
+    {
+      "unit_id": "breast_cancer_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "breast_cancer",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "breast_cancer",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/breast_cancer_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "breast_cancer_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "breast_cancer",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "breast_cancer",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/breast_cancer_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "breast_cancer_coimbra_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "breast_cancer_coimbra",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "breast_cancer_coimbra",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/breast_cancer_coimbra_SP-NB"
+      }
+    },
+    {
+      "unit_id": "breast_cancer_coimbra_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "breast_cancer_coimbra",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "breast_cancer_coimbra",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/breast_cancer_coimbra_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "breast_cancer_coimbra_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "breast_cancer_coimbra",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "breast_cancer_coimbra",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/breast_cancer_coimbra_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "breast_cancer_wisconsin_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "breast_cancer_wisconsin",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "breast_cancer_wisconsin",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/breast_cancer_wisconsin_SP-NB"
+      }
+    },
+    {
+      "unit_id": "breast_cancer_wisconsin_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "breast_cancer_wisconsin",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "breast_cancer_wisconsin",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/breast_cancer_wisconsin_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "breast_cancer_wisconsin_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "breast_cancer_wisconsin",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "breast_cancer_wisconsin",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/breast_cancer_wisconsin_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "ecoli_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "ecoli",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "ecoli",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/ecoli_SP-NB"
+      }
+    },
+    {
+      "unit_id": "ecoli_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "ecoli",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "ecoli",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/ecoli_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "ecoli_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "ecoli",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "ecoli",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/ecoli_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "electrical_grid_stability_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "electrical_grid_stability",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "electrical_grid_stability",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/electrical_grid_stability_SP-NB"
+      }
+    },
+    {
+      "unit_id": "electrical_grid_stability_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "electrical_grid_stability",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "electrical_grid_stability",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/electrical_grid_stability_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "electrical_grid_stability_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "electrical_grid_stability",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "electrical_grid_stability",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/electrical_grid_stability_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "glass_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "glass",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "glass",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/glass_SP-NB"
+      }
+    },
+    {
+      "unit_id": "glass_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "glass",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "glass",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/glass_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "glass_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "glass",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "glass",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/glass_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "haberman's_survival_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "haberman's_survival",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "haberman's_survival",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/haberman_s_survival_SP-NB"
+      }
+    },
+    {
+      "unit_id": "haberman's_survival_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "haberman's_survival",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "haberman's_survival",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/haberman_s_survival_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "haberman's_survival_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "haberman's_survival",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "haberman's_survival",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/haberman_s_survival_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "iris_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "iris",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "iris",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/iris_SP-NB"
+      }
+    },
+    {
+      "unit_id": "iris_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "iris",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "iris",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/iris_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "iris_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "iris",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "iris",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/iris_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "magic_gamma_telescope_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "magic_gamma_telescope",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "magic_gamma_telescope",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/magic_gamma_telescope_SP-NB"
+      }
+    },
+    {
+      "unit_id": "magic_gamma_telescope_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "magic_gamma_telescope",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "magic_gamma_telescope",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/magic_gamma_telescope_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "magic_gamma_telescope_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "magic_gamma_telescope",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "magic_gamma_telescope",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/magic_gamma_telescope_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "mammographic_mass_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "mammographic_mass",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "mammographic_mass",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/mammographic_mass_SP-NB"
+      }
+    },
+    {
+      "unit_id": "mammographic_mass_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "mammographic_mass",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "mammographic_mass",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/mammographic_mass_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "mammographic_mass_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "mammographic_mass",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "mammographic_mass",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/mammographic_mass_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "occupancy_detection_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "occupancy_detection",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "occupancy_detection",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/occupancy_detection_SP-NB"
+      }
+    },
+    {
+      "unit_id": "occupancy_detection_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "occupancy_detection",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "occupancy_detection",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/occupancy_detection_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "occupancy_detection_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "occupancy_detection",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "occupancy_detection",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/occupancy_detection_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "page_blocks_classification_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "page_blocks_classification",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "page_blocks_classification",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/page_blocks_classification_SP-NB"
+      }
+    },
+    {
+      "unit_id": "page_blocks_classification_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "page_blocks_classification",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "page_blocks_classification",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/page_blocks_classification_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "page_blocks_classification_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "page_blocks_classification",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "page_blocks_classification",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/page_blocks_classification_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "parkinson's_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "parkinson's",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "parkinson's",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/parkinson_s_SP-NB"
+      }
+    },
+    {
+      "unit_id": "parkinson's_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "parkinson's",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "parkinson's",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/parkinson_s_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "parkinson's_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "parkinson's",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "parkinson's",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/parkinson_s_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "user_knowledge_modeling_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "user_knowledge_modeling",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "user_knowledge_modeling",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/user_knowledge_modeling_SP-NB"
+      }
+    },
+    {
+      "unit_id": "user_knowledge_modeling_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "user_knowledge_modeling",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "user_knowledge_modeling",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/user_knowledge_modeling_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "user_knowledge_modeling_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "user_knowledge_modeling",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "user_knowledge_modeling",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/user_knowledge_modeling_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "vertebral_column_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "vertebral_column",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "vertebral_column",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/vertebral_column_SP-NB"
+      }
+    },
+    {
+      "unit_id": "vertebral_column_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "vertebral_column",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "vertebral_column",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/vertebral_column_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "vertebral_column_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "vertebral_column",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "vertebral_column",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/vertebral_column_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "wholesale_customers_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "wholesale_customers",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "wholesale_customers",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/wholesale_customers_SP-NB"
+      }
+    },
+    {
+      "unit_id": "wholesale_customers_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "wholesale_customers",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "wholesale_customers",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/wholesale_customers_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "wholesale_customers_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "wholesale_customers",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "wholesale_customers",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/wholesale_customers_SP-BAN"
+      }
+    },
+    {
+      "unit_id": "wine_SP-NB",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "wine",
+        "model": "SP-NB"
+      },
+      "config": {
+        "dataset": "wine",
+        "model": "SP-NB",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/wine_SP-NB"
+      }
+    },
+    {
+      "unit_id": "wine_SP-TAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "wine",
+        "model": "SP-TAN"
+      },
+      "config": {
+        "dataset": "wine",
+        "model": "SP-TAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/wine_SP-TAN"
+      }
+    },
+    {
+      "unit_id": "wine_SP-BAN",
+      "kind": "real_continuous",
+      "factors": {
+        "dataset": "wine",
+        "model": "SP-BAN"
+      },
+      "config": {
+        "dataset": "wine",
+        "model": "SP-BAN",
+        "max_train_size": 2000
+      },
+      "seed": 0,
+      "evidence": {},
+      "query_types": [
+        "clg",
+        "s_continuous"
+      ],
+      "n_tasks": 5,
+      "methods": [
+        "LW",
+        "RBLW",
+        "GS",
+        "RBGS"
+      ],
+      "sample_sizes": {
+        "lw": [
+          100,
+          1000,
+          10000,
+          100000
+        ],
+        "gibbs": [
+          100,
+          1000,
+          10000
+        ]
+      },
+      "n_reps": 20,
+      "reference": "stratified_lw",
+      "n_reference": 1000000,
+      "n_reference_max": 10000000,
+      "n_reference_gibbs": 200000,
+      "reference_burn_in": 1000,
+      "reference_max_rhat": 1.01,
+      "n_prior": 20000,
+      "gibbs_options": {
+        "n_chains": 100,
+        "burn_in": 100
+      },
+      "extra": {
+        "missing_rate": 0.3,
+        "source_unit": "/app/dev/rutile-ai/rutile_ai/engine/classification/spbnclassify/data/results/inference/E7/units/wine_SP-BAN"
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+pair,query_type,epsilon,n_tasks,n_reached,n_only_baseline,n_only_proposed,median_time_ratio,frac_faster
+RBLW vs LW,clg,0.02,45,45,0,1,0.12305856124878416,1.0
+RBLW vs LW,discrete,0.02,50,50,0,0,0.7162861759239622,0.96
+RBLW vs LW,s_continuous,0.02,36,36,0,0,0.6568601107734491,0.8333333333333334
+RBGS vs GS,clg,0.02,45,44,0,22,0.25230299786254606,1.0
+RBGS vs GS,discrete,0.02,50,50,0,11,0.7598783086881651,0.74
+RBGS vs GS,s_continuous,0.02,36,30,2,7,0.9823228018817936,0.5333333333333333

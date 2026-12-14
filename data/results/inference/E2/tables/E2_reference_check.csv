@@ -1,0 +1,5 @@
+configuration,query_type,n_tasks,n_kept,n_low_ess,n_not_converged,n_disagreement,n_failed,n_near_certain,frac_discarded
+network,clg,50,45,0,5,0,0,0,0.09999999999999998
+network,discrete,50,50,0,0,0,0,5,0.0
+network,s_continuous,50,36,0,14,0,0,0,0.28
+all,all,150,131,0,19,0,0,5,0.1266666666666667

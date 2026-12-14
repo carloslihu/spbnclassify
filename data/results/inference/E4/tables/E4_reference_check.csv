@@ -1,0 +1,5 @@
+configuration,query_type,n_tasks,n_kept,n_low_ess,n_not_converged,n_disagreement,n_failed,n_near_certain,frac_discarded
+block_moves,discrete,25,25,0,0,13,0,25,0.0
+decomposition,clg,25,18,0,7,0,0,0,0.28
+rejection,s_continuous,25,24,0,1,0,0,0,0.040000000000000036
+all,all,75,67,0,8,13,0,25,0.10666666666666669
