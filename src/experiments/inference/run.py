@@ -432,6 +432,7 @@ class EvidenceSpec:
         n_evidence: Number of evidence variables.
         location: "S" (only sampled variables), "R" (only Rao-Blackwellized variables) or "both".
         n_rb_ancestors: If set, the evidence on R is a single CLG variable with exactly this number of unobserved CLG ancestors (its excess ancestors are also observed), and the rest of the evidence is on S.
+        n_evidence_s: If set with the location "both", number of evidence variables in S, instead of half of ``n_evidence``. The number of them in R does not change.
         rarity: Prior tail probability of the evidence values: 0.5 draws them jointly from the prior, and q < 0.5 sets each continuous evidence variable to its prior q or 1 - q quantile (random side).
     """
 
@@ -439,6 +440,7 @@ class EvidenceSpec:
     location: str = "both"
     n_rb_ancestors: int | None = None
     rarity: float = 0.5
+    n_evidence_s: int | None = None
 
 
 def node_query_type(
@@ -562,7 +564,11 @@ def _draw_task(
             n_s, n_r = 0, spec.n_evidence
         else:
             n_r = spec.n_evidence // 2
-            n_s = spec.n_evidence - n_r
+            n_s = (
+                spec.n_evidence - n_r
+                if spec.n_evidence_s is None
+                else spec.n_evidence_s
+            )
         if n_s > len(s_pool) or n_r > len(r_pool):
             return None
         evidence_nodes = list(rng.choice(s_pool, size=n_s, replace=False)) + list(
@@ -2812,6 +2818,9 @@ REGIME_BASE_LEVELS = {
     "location": "both",
     "rarity": 0.5,
 }
+# Evidence variables in S of the regime levels whose S is too small for the base evidence: with |R| / n = 0.9, S only has
+# two variables, and observing both would leave nothing to sample (exact inference) and no continuous query of S,
+REGIME_EVIDENCE_S = {("frac_clg", 0.9): 1}
 EVIDENCE_FACTORS = {
     "location": ["S", "both", "R"],
     "n_rb_ancestors": [0, 2, 5, 10],
@@ -2971,7 +2980,11 @@ def build_units(experiment: str, args: argparse.Namespace) -> list[UnitSpec]:
                             {"factor": factor, "level": level},
                             _network_factor_config(factor, level),
                             seed,
-                            base_evidence,
+                            asdict(
+                                EvidenceSpec(
+                                    n_evidence_s=REGIME_EVIDENCE_S.get((factor, level))
+                                )
+                            ),
                             ["clg", "s_continuous"],
                             args.n_tasks,
                             all_methods,
@@ -3371,6 +3384,15 @@ def run_experiment(experiment: str, args: argparse.Namespace) -> Path:
     """
     output_path = Path(args.output_dir) / experiment
     units = build_units(experiment, args)
+    if args.factor_level is not None:
+        units = [
+            u
+            for u in units
+            if f"{u.factors.get('factor')}={u.factors.get('level')}"
+            == args.factor_level
+        ]
+        if not units:
+            raise ValueError(f"No units of {experiment} with {args.factor_level}.")
     output_path.mkdir(parents=True, exist_ok=True)
     with open(output_path / "config.json", "w") as f:
         json.dump(
@@ -3682,6 +3704,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--no_pin",
         action="store_true",
         help="Do not pin each worker of the timed stage to its own CPU core.",
+    )
+    parser.add_argument(
+        "--factor_level",
+        type=str,
+        help="Only run the units of this level of a factor of E3 or E5 (e.g., frac_clg=0.9). Use it with another "
+        "--output_dir.",
     )
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument(

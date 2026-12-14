@@ -141,6 +141,9 @@ REGIME_BASE_LEVELS = {
     "location": "both",
     "rarity": 0.5,
 }
+# Regime levels of E3 plotted at an equal number of samples: the setup dominates the runtime of LW and RBLW, so their
+# common budgets would compare very different numbers of samples, and GS and RBGS have no common budget,
+EQUAL_SAMPLES_LEVELS = {("frac_clg", "0.9")}
 # Errors below this tolerance are exact up to the precision of the reference (the grid integration error is ~1e-7)
 EXACT_TOLERANCE = 1e-5
 # RMSE above which a task counts as failed in the E4 tables
@@ -1083,7 +1086,8 @@ def plot_regimes(table: pd.DataFrame, path: Path) -> None:
 
     The reductions are those at equal time (largest common budget, with the bootstrap CI). The reductions at an equal
     number of samples are only in the table, since they overlap with the former. A level without a common budget has no
-    point. The figure is drawn at the text width of the paper, so its font sizes are the printed ones.
+    point, except those of ``EQUAL_SAMPLES_LEVELS``, which show the reduction at the largest common number of samples with
+    a hollow marker that is not joined to the rest. The figure is drawn at the text width of the paper, so its font sizes are the printed ones.
 
     Args:
         table: Rows of ``E3_regimes`` sorted by factor and level (``_sort_levels``).
@@ -1113,21 +1117,42 @@ def plot_regimes(table: pd.DataFrame, path: Path) -> None:
             if "equal_time_median_reduction" not in group:
                 continue
             group = group.assign(x=group["level"].map(positions)).sort_values("x")
-            median = 100 * group["equal_time_median_reduction"]
-            ax.errorbar(
-                group["x"] + shift,
-                median,
-                yerr=[
-                    median - 100 * group["equal_time_ci_low"],
-                    100 * group["equal_time_ci_high"] - median,
-                ],
-                marker=marker,
-                markersize=3,
-                linewidth=1.2,
-                capsize=2,
-                color=METHOD_COLORS[proposed],
-                label=f"{METHOD_NAMES[proposed]} vs {METHOD_NAMES[baseline]}",
+            at_equal_samples = group["level"].map(
+                lambda level: (factor, str(level)) in EQUAL_SAMPLES_LEVELS
             )
+            for rows, metric, style in [
+                (
+                    group[~at_equal_samples],
+                    "equal_time",
+                    {
+                        "linewidth": 1.2,
+                        "label": f"{METHOD_NAMES[proposed]} vs {METHOD_NAMES[baseline]}",
+                    },
+                ),
+                (
+                    group[at_equal_samples],
+                    "equal_N",
+                    {
+                        "linestyle": "none",
+                        "elinewidth": 1.2,
+                        "markerfacecolor": "white",
+                    },
+                ),
+            ]:
+                median = 100 * rows[f"{metric}_median_reduction"]
+                ax.errorbar(
+                    rows["x"] + shift,
+                    median,
+                    yerr=[
+                        median - 100 * rows[f"{metric}_ci_low"],
+                        100 * rows[f"{metric}_ci_high"] - median,
+                    ],
+                    marker=marker,
+                    markersize=3,
+                    capsize=2,
+                    color=METHOD_COLORS[proposed],
+                    **style,
+                )
         ax.grid(True, axis="y", alpha=0.3)
         ax.tick_params(labelsize=7)
         ax = axes[1][column]

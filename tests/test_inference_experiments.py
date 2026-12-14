@@ -104,6 +104,13 @@ def test_task_evidence_spec() -> None:
     assert tasks and all(
         task.factors["n_unobserved_rb_ancestors"] == 2 for task in tasks
     )
+    tasks = generate_tasks(
+        bn, 3, ["clg"], EvidenceSpec(n_evidence=4, n_evidence_s=1), SEED, prior
+    )
+    assert tasks and all(
+        (task.factors["n_evidence_S"], task.factors["n_evidence_R"]) == (1, 2)
+        for task in tasks
+    )
 
 
 def test_grid_reference_matches_gaussian() -> None:
@@ -633,6 +640,13 @@ def test_regime_base_levels() -> None:
     assert _network_factor_config("n_discrete_parents_R", 0) == asdict(
         SyntheticConfig()
     )
+    units = build_units("E3", parse_args(["E3", "--quick"]))
+    n_evidence_s = {
+        (u.factors["factor"], u.factors["level"]): u.evidence["n_evidence_s"]
+        for u in units
+    }
+    # Only |R| / n = 0.9 has its own evidence, since its S has two variables
+    assert {k for k, v in n_evidence_s.items() if v is not None} == {("frac_clg", 0.9)}
     assert (
         inference_analysis.REGIME_BASE_LEVELS
         == inference_experiments.REGIME_BASE_LEVELS
