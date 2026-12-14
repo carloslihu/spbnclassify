@@ -9,7 +9,6 @@ Configuration, tables and figures of the experiments of the article on Rao–Bla
 ```
 inference/
 ├── E1/ E2/ E3/ E4/ E5/ E7/      full runs
-├── reanalysis_2026-12-14/ †     E2, E3 and E6 tables and figures used in the article (analysis.py --output_dir)
 └── quick/E1/ … quick/E7/ †      smoke runs (--quick): same layout, tiny sizes
 ```
 
@@ -131,7 +130,7 @@ Columns that do not apply to a row are empty, e.g., `w1` for discrete queries or
 
 **Identification and task description.**
 - The `task_id`, `query`, `query_type` and task `factors` columns are copied from `tasks.jsonl`.
-- `unit_id` is the statistical unit of the tests.
+- `unit_id` is the statistical unit of the tests, except in E6 and E7, where the unit is the dataset because the classifiers of a dataset are not independent.
 - The network columns (`n_nodes`, `n_rb`, `frac_rb`, `n_delta`, `mean_ckde_size`) are copied from `networks.csv`.
 - Experiment-specific columns:
 
@@ -192,7 +191,7 @@ Columns that do not apply to a row are empty, e.g., `w1` for discrete queries or
 
 Every table is written as `.csv`. The ones for the article are also written as booktabs `.tex` †.
 
-All the statistics use one value per unit: the median over its tasks of the RMSE over repetitions.
+All the statistics use one value per unit (the SPBN, or the dataset in E6): the median over its tasks of the RMSE over repetitions.
 - **Relative reduction:** (RMSE_baseline − RMSE_RB)/RMSE_baseline.
 - **Wilcoxon tests:** signed-rank, with Holm correction.
 - **CIs:** bootstrap 95%.
