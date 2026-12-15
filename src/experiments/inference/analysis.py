@@ -40,7 +40,7 @@ Figures (``figures/<name>.png`` and ``.pdf``):
       t_epsilon ratios RB/baseline per query type.
     - ``E3_regimes``: relative RMSE reduction (top) and n_eff / N (bottom) versus each factor.
     - ``E5_time_per_sample``: time per sample versus each factor.
-    - ``E7_missing_rate``: class posterior error, Brier score and accuracy versus the missing rate;
+    - ``E7_missing_rate``: class posterior error, clipped log-loss and accuracy versus the missing rate;
       ``E7_<metric>_cd_diagram`` (PNG and PDF): critical difference diagram.
 
 Usage (from the library root):
@@ -85,6 +85,16 @@ METHOD_COLORS = {
     "MeanImpute": "#757575",
     "kNNImpute": "#00897B",
 }
+# Marker of each method, the same in all the figures, so that they can be told apart without the color,
+METHOD_MARKERS = {
+    "LW": "^",
+    "RBLW": "o",
+    "GS": "D",
+    "RBGS": "s",
+    "RBGS-noblock": "P",
+    "MeanImpute": "v",
+    "kNNImpute": "X",
+}
 # Names of the methods and query types in the figures, as in the paper,
 METHOD_NAMES = {
     "LW": "LW",
@@ -96,14 +106,14 @@ METHOD_NAMES = {
     "kNNImpute": "$k$-NN imputation",
 }
 QUERY_TYPE_NAMES = {
-    "clg": r"CLG query in $\mathbf{R}$",
-    "s_continuous": r"Continuous query in $\mathbf{S}$",
-    "discrete": "Discrete query",
+    "clg": "CLG queries",
+    "s_continuous": r"Continuous queries of $\mathbf{S}$",
+    "discrete": "Discrete queries",
 }
 # Names of the query types in the figure of E3, whose panels are narrow,
 SHORT_QUERY_TYPE_NAMES = {
     "clg": "CLG queries",
-    "s_continuous": r"cont. queries in $\mathbf{S}$",
+    "s_continuous": r"cont. queries of $\mathbf{S}$",
 }
 # Names of the factors of E3 and E5 in the figures,
 FACTOR_NAMES = {
@@ -125,6 +135,36 @@ REGIME_AXIS_NAMES = {
 }
 # Text width of the paper in inches (468 pt),
 PAPER_TEXT_WIDTH = 6.5
+# Height of the figures with one row of panels, in inches,
+PAPER_ROW_HEIGHT = 2.1
+# Width of each critical difference diagram in inches, two of which are printed side by side,
+CD_DIAGRAM_WIDTH = 3.15
+# Factor of the height of the critical difference diagrams, so that their rows do not overlap at that width,
+CD_DIAGRAM_STRETCH = 1.7
+# Style shared by all the figures. They are drawn at their printed size, so these are the printed font sizes and widths,
+PAPER_STYLE = {
+    "font.size": 8,
+    "axes.titlesize": 8,
+    "axes.labelsize": 8,
+    "xtick.labelsize": 7,
+    "ytick.labelsize": 7,
+    "legend.fontsize": 8,
+    "legend.frameon": False,
+    "axes.linewidth": 0.6,
+    "axes.grid": True,
+    "axes.grid.which": "major",
+    "axes.axisbelow": True,
+    "grid.alpha": 0.3,
+    "grid.linewidth": 0.6,
+    "xtick.major.width": 0.6,
+    "ytick.major.width": 0.6,
+    "xtick.minor.width": 0.4,
+    "ytick.minor.width": 0.4,
+    "lines.linewidth": 1.2,
+    "lines.markersize": 3,
+    # TrueType fonts instead of Type 3, which some publishers reject,
+    "pdf.fonttype": 42,
+}
 # Order of the methods in the legends,
 METHOD_ORDER = list(METHOD_NAMES)
 # Minimum fraction of the tasks whose runtime range covers a budget for the median RMSE at that budget to be plotted;
@@ -523,11 +563,44 @@ def save_table(
     path.with_suffix(".tex").write_text(latex)
 
 
-def save_figure(fig: matplotlib.figure.Figure, path: Path) -> None:
+def save_figure(fig: matplotlib.figure.Figure, path: Path, tight: bool = False) -> None:
+    """Saves a figure as PNG and PDF, and closes it.
+
+    Args:
+        fig: Figure to save.
+        path: Path of the figure, without suffix.
+        tight: Whether to crop the figure to its contents, instead of keeping its size.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path.with_suffix(".png"), dpi=200, bbox_inches="tight")
-    fig.savefig(path.with_suffix(".pdf"), bbox_inches="tight")
+    bbox = "tight" if tight else None
+    # ``with_suffix`` would cut the names with a decimal point, e.g., "rate0.1",
+    fig.savefig(path.with_name(f"{path.name}.png"), dpi=200, bbox_inches=bbox)
+    fig.savefig(path.with_name(f"{path.name}.pdf"), bbox_inches=bbox)
     plt.close(fig)
+
+
+def _paper_subplots(
+    n_rows: int, n_columns: int, height: float = PAPER_ROW_HEIGHT, **kwargs
+) -> tuple[matplotlib.figure.Figure, np.ndarray]:
+    """Creates a grid of panels with the text width of the paper, whose layout leaves room for ``_shared_legend``.
+
+    Args:
+        n_rows: Number of rows of panels.
+        n_columns: Number of columns of panels.
+        height: Height of the figure in inches.
+        **kwargs: Other arguments of ``plt.subplots``.
+
+    Returns:
+        The figure and the 2D array of its axes.
+    """
+    return plt.subplots(
+        n_rows,
+        n_columns,
+        figsize=(PAPER_TEXT_WIDTH, height),
+        squeeze=False,
+        layout="constrained",
+        **kwargs,
+    )
 
 
 def _method_sort_key(method: str) -> int:
@@ -535,8 +608,16 @@ def _method_sort_key(method: str) -> int:
     return METHOD_ORDER.index(method) if method in METHOD_ORDER else len(METHOD_ORDER)
 
 
-def _shared_legend(fig: matplotlib.figure.Figure, axes: np.ndarray) -> None:
-    """One legend below the panels with the methods of all of them, in ``METHOD_ORDER``."""
+def _shared_legend(
+    fig: matplotlib.figure.Figure, axes: np.ndarray, n_columns: int | None = None
+) -> None:
+    """Adds one legend below the panels with the methods of all of them, in ``METHOD_ORDER``.
+
+    Args:
+        fig: Figure created with ``_paper_subplots``.
+        axes: Axes of its panels.
+        n_columns: Number of columns of the legend, by default one per label.
+    """
     handles = {}
     for ax in np.ravel(axes):
         for handle, label in zip(*ax.get_legend_handles_labels()):
@@ -550,12 +631,9 @@ def _shared_legend(fig: matplotlib.figure.Figure, axes: np.ndarray) -> None:
     fig.legend(
         [handles[label] for label in labels],
         labels,
-        loc="lower center",
-        ncol=len(labels),
-        frameon=False,
-        bbox_to_anchor=(0.5, -0.02),
+        loc="outside lower center",
+        ncol=n_columns or len(labels),
     )
-    fig.tight_layout(rect=(0, 0.08, 1, 1))
 
 
 def plot_error_curves(summary: pd.DataFrame, x: str, path: Path) -> None:
@@ -571,9 +649,7 @@ def plot_error_curves(summary: pd.DataFrame, x: str, path: Path) -> None:
         path: Path of the figure, without suffix.
     """
     query_types = sorted(summary["query_type"].unique())
-    fig, axes = plt.subplots(
-        1, len(query_types), figsize=(2.4 * len(query_types) + 0.4, 2.6), squeeze=False
-    )
+    fig, axes = _paper_subplots(1, len(query_types), sharex=True)
     for ax, query_type in zip(axes[0], query_types):
         by_type = summary[summary["query_type"] == query_type]
         for method in sorted(by_type["method"].unique(), key=_method_sort_key):
@@ -610,18 +686,17 @@ def plot_error_curves(summary: pd.DataFrame, x: str, path: Path) -> None:
             ax.plot(
                 xs,
                 stats[0.5],
-                marker="o" if x == "n_samples" else None,
-                markersize=3,
-                linewidth=1.2,
+                marker=METHOD_MARKERS.get(method, "o") if x == "n_samples" else None,
                 label=METHOD_NAMES.get(method, method),
                 color=color,
             )
-            ax.fill_between(xs, stats[0.25], stats[0.75], alpha=0.15, color=color)
+            ax.fill_between(
+                xs, stats[0.25], stats[0.75], alpha=0.15, color=color, linewidth=0
+            )
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlabel("Number of samples $M$" if x == "n_samples" else "Runtime (s)")
-        ax.set_title(QUERY_TYPE_NAMES.get(query_type, query_type), fontsize=9)
-        ax.grid(True, which="major", alpha=0.3)
+        ax.set_title(QUERY_TYPE_NAMES.get(query_type, query_type))
     axes[0][0].set_ylabel("RMSE")
     _shared_legend(fig, axes)
     save_figure(fig, path)
@@ -640,7 +715,8 @@ def plot_time_ratios(ratios: pd.DataFrame, epsilon: float, path: Path) -> None:
     """
     query_types = sorted(ratios["query_type"].unique())
     pairs = [f"{proposed} vs {baseline}" for baseline, proposed in PAIRS]
-    fig, ax = plt.subplots(figsize=(4.8, 2.6))
+    fig, axes = _paper_subplots(1, 1)
+    ax = axes[0][0]
     width = 0.35
     for k, (pair, (baseline, proposed)) in enumerate(zip(pairs, PAIRS)):
         data, positions = [], []
@@ -677,11 +753,10 @@ def plot_time_ratios(ratios: pd.DataFrame, epsilon: float, path: Path) -> None:
     ax.axhline(1.0, color="gray", linestyle="--", linewidth=0.8)
     ax.set_yscale("log")
     ax.set_xticks(range(len(query_types)))
-    ax.set_xticklabels([QUERY_TYPE_NAMES.get(q, q) for q in query_types], fontsize=8)
+    ax.set_xticklabels([QUERY_TYPE_NAMES.get(q, q) for q in query_types])
     ax.set_ylabel(f"Time ratio to RMSE $\\leq {epsilon}$")
-    ax.grid(True, axis="y", which="major", alpha=0.3)
-    ax.legend(fontsize=8, frameon=False)
-    fig.tight_layout()
+    ax.grid(False, axis="x")
+    _shared_legend(fig, axes)
     save_figure(fig, path)
 
 
@@ -1182,11 +1257,10 @@ def plot_regimes(table: pd.DataFrame, path: Path) -> None:
     factors = list(dict.fromkeys(table["factor"]))
     query_types = sorted(table["query_type"].unique())
     n_rows = len(query_types) + 1
-    fig, axes = plt.subplots(
+    fig, axes = _paper_subplots(
         n_rows,
         len(factors),
-        figsize=(PAPER_TEXT_WIDTH, 0.6 + 1.3 * n_rows),
-        squeeze=False,
+        height=0.6 + 1.3 * n_rows,
         sharex="col",
         sharey="row",
     )
@@ -1207,50 +1281,33 @@ def plot_regimes(table: pd.DataFrame, path: Path) -> None:
         ax = axes[-1][column]
         group = by_factor[by_factor["pair"] == "RBLW vs LW"]
         group = group.assign(x=group["level"].map(positions)).sort_values("x")
-        for method, marker in [("LW", "^"), ("RBLW", "o")]:
+        for method in ["LW", "RBLW"]:
             for query_type, linestyle in zip(query_types, ["-", "--", ":"]):
                 by_type = group[group["query_type"] == query_type]
                 ax.plot(
                     by_type["x"],
                     by_type[f"neff_frac_{method}"],
-                    marker=marker,
-                    markersize=3,
-                    linewidth=1.0,
+                    marker=METHOD_MARKERS[method],
                     linestyle=linestyle,
                     label=f"{METHOD_NAMES[method]}, {SHORT_QUERY_TYPE_NAMES.get(query_type, query_type)}",
                     color=METHOD_COLORS[method],
                 )
         ax.set_yscale("log")
-        ax.grid(True, axis="y", alpha=0.3)
+        ax.grid(False, axis="x")
         ax.set_xlim(-0.45, len(levels) - 0.55)
         ax.set_xticks(range(len(levels)))
         ax.set_xticklabels(_level_labels(factor, pd.Series(levels)))
-        ax.tick_params(labelsize=7)
-        ax.set_xlabel(REGIME_AXIS_NAMES.get(factor, factor), fontsize=7.5)
+        ax.set_xlabel(REGIME_AXIS_NAMES.get(factor, factor))
     for row, query_type in enumerate(query_types):
         name = SHORT_QUERY_TYPE_NAMES.get(query_type, query_type)
-        axes[row][0].set_ylabel(f"RMSE reduction (%)\n{name}", fontsize=7.5)
+        axes[row][0].set_ylabel(f"RMSE reduction (%)\n{name}")
         # Room for the number of tasks below the CIs,
         low, high = axes[row][0].get_ylim()
         axes[row][0].set_ylim(low - 0.14 * (high - low), high)
-    axes[-1][0].set_ylabel(r"$n_{\mathrm{eff}} / M$", fontsize=7.5)
+    axes[-1][0].set_ylabel(r"$n_{\mathrm{eff}} / M$")
     fig.align_ylabels(axes[:, 0])
-    fig.tight_layout(rect=(0, 0.045, 1, 0.96), w_pad=0.6)
-    # The reductions and the ESS have their own legends, next to them,
-    for ax, loc, y in [
-        (axes[0][0], "upper center", 1),
-        (axes[-1][0], "lower center", 0),
-    ]:
-        handles, labels = ax.get_legend_handles_labels()
-        fig.legend(
-            handles,
-            labels,
-            loc=loc,
-            ncol=len(labels),
-            frameon=False,
-            fontsize=7.5,
-            bbox_to_anchor=(0.5, y),
-        )
+    # With three columns, the first one has the reductions and the other two the ESS of each method,
+    _shared_legend(fig, axes[[0, -1], 0], n_columns=3)
     save_figure(fig, path)
 
 
@@ -1270,7 +1327,7 @@ def _plot_regime_reductions(
     """
     ax.axhline(0, color="gray", lw=0.8)
     # The pairs are shifted horizontally so that their CIs do not overlap,
-    for (baseline, proposed), marker, shift in zip(PAIRS, "os", (-0.13, 0.13)):
+    for (baseline, proposed), shift in zip(PAIRS, (-0.13, 0.13)):
         group = table[table["pair"] == f"{proposed} vs {baseline}"]
         if "equal_time_median_reduction" not in group:
             continue
@@ -1283,7 +1340,7 @@ def _plot_regime_reductions(
             (
                 group[~at_equal_samples],
                 "equal_time",
-                {"linewidth": 1.2, "label": label},
+                {"label": label},
             ),
             (
                 group[at_equal_samples],
@@ -1299,8 +1356,7 @@ def _plot_regime_reductions(
                     median - 100 * rows[f"{metric}_ci_low"],
                     100 * rows[f"{metric}_ci_high"] - median,
                 ],
-                marker=marker,
-                markersize=3,
+                marker=METHOD_MARKERS[proposed],
                 capsize=2,
                 color=METHOD_COLORS[proposed],
                 **style,
@@ -1317,8 +1373,7 @@ def _plot_regime_reductions(
             fontsize=6,
             color="dimgray",
         )
-    ax.grid(True, axis="y", alpha=0.3)
-    ax.tick_params(labelsize=7)
+    ax.grid(False, axis="x")
 
 
 def analyze_e4(results: pd.DataFrame, output: Path) -> None:
@@ -1442,9 +1497,7 @@ def analyze_e5(results: pd.DataFrame, output: Path) -> None:
             caption="Log-log slope of the time per sample versus each factor.",
         )
     factors = [f for f in FACTOR_NAMES if f in set(table["factor"])]
-    fig, axes = plt.subplots(
-        1, len(factors), figsize=(1.8 * len(factors), 2.5), squeeze=False, sharey=True
-    )
+    fig, axes = _paper_subplots(1, len(factors), sharey=True)
     for ax, factor in zip(axes[0], factors):
         by_factor = table[table["factor"] == factor]
         # The ticks are the levels of the factor over all the methods.
@@ -1460,9 +1513,7 @@ def analyze_e5(results: pd.DataFrame, output: Path) -> None:
             ax.plot(
                 levels[order],
                 group["time_per_sample"].to_numpy()[order],
-                marker="o",
-                markersize=3,
-                linewidth=1.2,
+                marker=METHOD_MARKERS.get(method, "o"),
                 label=METHOD_NAMES.get(method, method),
                 color=METHOD_COLORS.get(method),
             )
@@ -1470,11 +1521,10 @@ def analyze_e5(results: pd.DataFrame, output: Path) -> None:
         if factor != "frac_clg":
             ax.set_xscale("log")
         ax.set_xticks(ticks)
-        ax.set_xticklabels([f"{tick:g}" for tick in ticks], fontsize=8)
+        ax.set_xticklabels([f"{tick:g}" for tick in ticks])
         ax.minorticks_off()
         ax.set_yscale("log")
-        ax.set_xlabel(FACTOR_NAMES.get(factor, factor), fontsize=8)
-        ax.grid(True, which="major", alpha=0.3)
+        ax.set_xlabel(FACTOR_NAMES.get(factor, factor))
     axes[0][0].set_ylabel("Time per sample (s)")
     _shared_legend(fig, axes)
     save_figure(fig, output / "figures" / "E5_time_per_sample")
@@ -1512,11 +1562,40 @@ def _friedman_and_cd(
         label_colors={METHOD_NAMES[m]: color for m, color in METHOD_COLORS.items()},
         large_ranks=True,
     )
-    # The diagram is saved as PNG only; the PDF is for the paper,
-    plt.gcf().savefig(
-        output / "figures" / f"{name}_cd_diagram.pdf", bbox_inches="tight"
-    )
+    # The diagram is saved again, as PNG and PDF, at the size and with the style of the figures of the paper,
+    fig = plt.gcf()
+    _resize_cd_diagram(fig)
+    save_figure(fig, output / "figures" / f"{name}_cd_diagram", tight=True)
     plt.close("all")
+
+
+def _resize_cd_diagram(fig: matplotlib.figure.Figure) -> None:
+    """Shrinks a critical difference diagram to its printed size, with the font sizes and line widths of the other figures.
+
+    Args:
+        fig: Figure drawn by ``plot_critical_difference_diagram``.
+    """
+    ax = fig.axes[0]
+    for text in ax.texts:
+        # The ticks of the scale and the average ranks are numbers, and the rest are the names of the methods,
+        is_number = text.get_text().replace(".", "").isdigit()
+        text.set_fontsize(PAPER_STYLE["xtick.labelsize" if is_number else "font.size"])
+    for line in ax.lines:
+        # Only the lines of the methods have 3 points, and the widest of the rest join the methods that do not differ,
+        if len(line.get_xdata()) == 3:
+            line.set_linewidth(PAPER_STYLE["lines.linewidth"])
+        elif line.get_linewidth() > 2:
+            line.set_linewidth(2)
+        else:
+            line.set_linewidth(PAPER_STYLE["axes.linewidth"])
+    # The rows of the methods need more height than in the original diagram, whose fonts are smaller relative to its size,
+    width, height = fig.get_size_inches()
+    fig.set_size_inches(width, CD_DIAGRAM_STRETCH * height)
+    # The positions are relative to the axes but the fonts are not, so the size is adjusted in a few steps,
+    for _ in range(5):
+        fig.canvas.draw()
+        width = fig.get_tightbbox().width
+        fig.set_size_inches(fig.get_size_inches() * CD_DIAGRAM_WIDTH / width)
 
 
 def block_moves_table(results: pd.DataFrame, output: Path) -> None:
@@ -1692,33 +1771,27 @@ def analyze_e7(results: pd.DataFrame, output: Path) -> None:
             )
 
     # The mean log-loss is dominated by the instances with p(true class) = 0 (clipped at 1e-12), so the figure shows the
-    # clipped log-loss and the Brier score instead,
+    # clipped log-loss instead. The Brier score is only in the tables,
     metrics = {
         "prob_error": "Class posterior error",
         "log_loss_clipped": "Clipped log-loss",
-        "brier": "Brier score",
         "accuracy": "Accuracy",
     }
     metrics = {m: label for m, label in metrics.items() if m in overall}
-    fig, axes = plt.subplots(
-        1, len(metrics), figsize=(1.9 * len(metrics) + 0.4, 2.6), squeeze=False
-    )
+    fig, axes = _paper_subplots(1, len(metrics))
     for ax, (metric, label) in zip(axes[0], metrics.items()):
         for method in sorted(overall["method"].unique(), key=_method_sort_key):
             group = overall[overall["method"] == method]
             ax.plot(
                 group["missing_rate"],
                 group[metric],
-                marker="o",
-                markersize=3,
-                linewidth=1.2,
+                marker=METHOD_MARKERS.get(method, "o"),
                 label=METHOD_NAMES.get(method, method),
                 color=METHOD_COLORS.get(method),
             )
         ax.set_xlabel("Missing rate")
-        ax.set_title(label, fontsize=9)
+        ax.set_title(label)
         ax.set_xticks(sorted(overall["missing_rate"].unique()))
-        ax.grid(True, alpha=0.3)
     axes[0][0].set_yscale("log")
     _shared_legend(fig, axes)
     save_figure(fig, output / "figures" / "E7_missing_rate")
@@ -1746,23 +1819,24 @@ def analyze(
     output = (output_dir or input_dir) / experiment
     results = load_results(input_path)
     reference_check_table(output, experiment, input_path)
-    match experiment:
-        case "E1":
-            analyze_e1(results, output)
-        case "E2":
-            analyze_comparison(results, output, epsilon, "E2")
-        case "E3":
-            analyze_e3(results, output)
-        case "E4":
-            analyze_e4(results, output)
-        case "E5":
-            analyze_e5(results, output)
-        case "E6":
-            analyze_e6(results, output, epsilon)
-        case "E7":
-            analyze_e7(results, output)
-        case _:
-            raise ValueError(f"Unknown experiment {experiment!r}.")
+    with plt.rc_context(PAPER_STYLE):
+        match experiment:
+            case "E1":
+                analyze_e1(results, output)
+            case "E2":
+                analyze_comparison(results, output, epsilon, "E2")
+            case "E3":
+                analyze_e3(results, output)
+            case "E4":
+                analyze_e4(results, output)
+            case "E5":
+                analyze_e5(results, output)
+            case "E6":
+                analyze_e6(results, output, epsilon)
+            case "E7":
+                analyze_e7(results, output)
+            case _:
+                raise ValueError(f"Unknown experiment {experiment!r}.")
     return output
 
 
